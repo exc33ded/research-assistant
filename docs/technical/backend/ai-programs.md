@@ -12,7 +12,7 @@ Checked in December 2026.
 
 - **Claude Code:** for the user's own use only. [Anthropic's rules](https://code.claude.com/docs/en/legal-and-compliance) do not permit developers to offer Claude plans in their apps to other people. **Take this option out before sharing the app.**
 - **Codex:** OpenAI neither allows nor forbids it in so many words. For an app that is shared, its official way is [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source), which the app does not have yet.
-- **OpenCode:** its own free models work only in its own apps, so `openCodeModels` leaves them out. Models from the services that the user has added to it are listed.
+- **OpenCode:** its list has the models of every service the user has added to it, and `provider` says which one runs each. `ModelPicker` shows them in a section for each service, with a tag and a filter. OpenCode's [documentation](https://opencode.ai/docs/zen.md) says that its own free models require OpenCode. They refuse a request without its read tool (“Free usage limit reached”), also when there is quota left, as the user found in another project. So for them, read is on, with every file denied. On 2026-12-27 `deepseek-v4.1-flash-free` answered that way, and could not read a planted file next to its folder. When the free limit really is used up, OpenCode tries again without end, so `run` stops it.
 
 ## Safety
 
@@ -22,7 +22,7 @@ The text sent holds passages from PDFs, which could contain instructions. So the
 |---|---|
 | Claude Code | `--safe-mode` leaves out the user's instructions, hooks and plugins. `--tools ""` and `--strict-mcp-config` leave out the tools. |
 | Codex | No commands and no web, and it may only read. It cannot be started without `apply_patch`, `view_image` and two others, so an answer for which one was used is thrown away. |
-| OpenCode | An agent with every permission denied, without the user's settings and plugins. An answer for which a tool was used is thrown away. |
+| OpenCode | An agent with every permission denied (for its own free models, read is on but no file is allowed), without the user's settings and plugins. An answer for which a tool was used is thrown away. |
 
 `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are not passed on, because Claude Code would use them, and charge for them, instead of the plan. The app's own OpenRouter key is not passed on either.
 
@@ -60,5 +60,14 @@ Measured on 2026-12-27 with 28 sentences, four a request: 16 that name a paper w
 | The same, no limit | 16 of 16 | 5 of 6 | 0 | 56 s, one stopped after 2 min |
 
 The app uses the row in bold for OpenRouter's models in OpenCode. Other services in OpenCode have no such limit, and have not been measured.
+
+A smaller comparison through OpenCode on the same day: 16 invented sentences, four a request, one run each. Of these, 8 name a paper, 3 can be cited from the library, 3 need nothing and 2 are vague.
+
+| Model | Papers named | Cited | Weak sources that do not fit | Vague found | Time a request |
+|---|---|---|---|---|---|
+| `opencode/deepseek-v4.1-flash-free` | 8 of 8 | 3 of 3 | 0 | 2 of 2 | 20 to 50 s |
+| `openrouter/nvidia/nemotron-3.5-super-vl:free` | 8 of 8 | 2 of 3 | 2 | 2 of 2 | 21 to 27 s |
+
+DeepSeek also answered **Analyze** (30 s). Nemotron failed there once with “OpenCode reported a problem”, which was not looked into.
 
 Codex 0.130 was run against a stand-in for the AI, which showed that it takes the instructions, the text and the reply format. **It has not been tested with a ChatGPT account.** OpenCode was tested with version 1.19. Version 2 has other settings and has not been tested.

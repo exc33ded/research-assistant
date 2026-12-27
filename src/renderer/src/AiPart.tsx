@@ -3,7 +3,7 @@ import { API_SERVICES, cleanAddress, isProgram, needsKey, PROGRAMS, serviceName 
 import type { AiAccount, AiChoice, AiKey, AiModel, AiProgram, AiProgramStatus, AiService, AiStatus } from '../../shared/types'
 import { Efforts, suggestEfforts } from './Efforts'
 import { errorText } from './errors'
-import { isTested, ModelPicker, TESTED } from './ModelPicker'
+import { fullName, isTested, ModelPicker, TESTED } from './ModelPicker'
 
 type SideName = 'cli' | 'api'
 
@@ -20,7 +20,7 @@ export function termsOf({ service, address }: Pick<AiChoice, 'service' | 'addres
     return 'Your text goes to Anthropic, under the terms of your Claude account. This is for your own use: Anthropic does not let apps offer Claude plans to other people.'
   }
   if (service === 'codex') return 'Your text goes to OpenAI, under the terms of your ChatGPT account.'
-  if (service === 'opencode') return 'Your text goes to the service that runs the model, which may keep it. OpenCode’s own free models are not listed, because they only work in its own apps.'
+  if (service === 'opencode') return 'Your text goes to the service that runs the model, which may keep it. OpenCode’s own free models are free for a limited time, and some use your text for training.'
   if (service === 'openrouter') return 'Whoever runs the model may keep your text, and may use it for training.'
   if (service === 'ollama') return 'Your text goes to Ollama on this computer. A model with “cloud” in its name sends it on to Ollama’s servers.'
   if (cleanAddress(address)?.startsWith('http://')) return 'Your text goes to the program at this address on your computer.'
@@ -207,7 +207,7 @@ function CliSide({ choice, isOpen, start, dailyLimit, onChange, onUseKey }: Side
   const suggested = chosen?.models.find(({ id }) => isTested(id)) ?? (choice?.service === 'opencode' ? undefined : chosen?.models[0])
   useEffect(() => {
     if (choice && !choice.model && suggested) {
-      onChange({ ...choice, model: suggested.id, modelName: suggested.name, ...suggestEfforts(choice.service, suggested) })
+      onChange({ ...choice, model: suggested.id, modelName: fullName(suggested), ...suggestEfforts(choice.service, suggested) })
     }
   }, [choice, suggested])
 
@@ -384,7 +384,7 @@ function ModelPart({ choice, models, dailyLimit, canTest, onChange, onImpossible
           label="Use" value={choice.model} name={choice.modelName} models={models} isOffered={isOffered} none={choice.model ? undefined : 'Choose a model'}
           onChange={(id) => {
             const model = find(id)
-            onChange({ ...choice, model: id, modelName: model?.name ?? id, ...(model ? suggestEfforts(choice.service, model) : { effort: '', adviceEffort: '' }) })
+            onChange({ ...choice, model: id, modelName: model ? fullName(model) : id, ...(model ? suggestEfforts(choice.service, model) : { effort: '', adviceEffort: '' }) })
           }}
         />
       )}

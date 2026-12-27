@@ -139,3 +139,6 @@ no docs changed: plot.md has the color
 
 == 2026-12-27 e381cae  import messages, A4, new icon
 updated: non-technical/using-the-app.md, technical/backend/storage.md, FUTURE_WORK.md
+
+== 2026-12-27 54e5044  models inside OpenCode by service, and its own free models
+updated: technical/backend/ai-programs.md, README.md

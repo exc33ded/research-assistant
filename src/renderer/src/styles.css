@@ -1172,6 +1172,45 @@ dialog form {
   text-align: left;
 }
 
+.picker .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 12px 8px;
+}
+
+.picker .tags button {
+  padding: 2px 10px;
+  border-radius: 12px;
+}
+
+.picker .tags button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.picker .provider {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  font-weight: 600;
+}
+
+.picker .tag {
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 0.8em;
+}
+
+.picker li p {
+  margin: 6px 8px;
+}
+
 .picker li button:hover {
   background: var(--panel);
 }

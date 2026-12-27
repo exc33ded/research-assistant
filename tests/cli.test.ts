@@ -101,6 +101,19 @@ describe('asking', () => {
     expect(env).toMatchObject({ XDG_CONFIG_HOME: path.join(parent, 'data', 'cli'), OPENCODE_DB: ':memory:' })
   })
 
+  it('lets OpenCode’s own free models read nothing, and stops at their limit', async () => {
+    const own = { ...question, model: 'opencode/some-free' }
+    await prepare({ out: openCodeSays('{"ok":true}') })
+    expect(await askCli('opencode', own, 20_000)).toBe('{"ok":true}')
+    const config = JSON.parse((await started())[0].env.OPENCODE_CONFIG_CONTENT)
+    const locked = { '*': 'deny', read: { '*': 'deny', none: 'allow' }, external_directory: 'deny' }
+    expect([config.permission, config.agent.reviewer.permission]).toEqual([locked, locked])
+    await prepare({ error: 'level=ERROR error="Free usage limit reached. Free models work in OpenCode"' })
+    const refused = await askCli('opencode', own, 20_000).catch((error) => error)
+    expect(refused.message).toContain('free limit reached')
+    expect(isLimit(refused)).toBe(true)
+  })
+
   it('sets how much the model thinks, only when the user has chosen that', async () => {
     const start = async (program: AiProgram, effort: string) => {
       await fs.rm(path.join(bin, 'started.jsonl'), { force: true })
@@ -196,18 +209,20 @@ describe('models', () => {
   it('shows the last list of OpenCode at once, and gets the one of today for the next time', async () => {
     const entry = `a/b\n${JSON.stringify({ name: 'B', cost: { input: 1 } }, null, 2)}\n`
     await prepare({ out: entry })
-    expect(names(await programStatus('opencode', false))).toEqual([['a/b', 'B · a', '']])
+    expect(names(await programStatus('opencode', false))).toEqual([['a/b', 'B', '']])
     await vi.waitFor(async () => expect((await started()).map(({ args }) => args.includes('--refresh'))).toEqual([false, true]), 5000)
     await programStatus('opencode', true)
     expect((await started()).at(-1).args).toContain('--refresh')
   })
 
-  it('reads the list of OpenCode, without its own free models', () => {
+  it('reads the list of OpenCode, with the service of each', () => {
     const entry = (id: string, input: number) =>
       `${id}\r\n${JSON.stringify({ name: id.toUpperCase(), cost: { input, output: input }, capabilities: { output: { text: true } }, variants: { max: {}, low: {} } }, null, 2)}\r\n`
-    const found = openCodeModels(entry('opencode/own-free', 0) + entry('openrouter/a/b:free', 0) + entry('deepseek/chat', 1))
-    expect(found.map(({ id, free, cost }) => [id, free, cost])).toEqual([['openrouter/a/b:free', true, 0], ['deepseek/chat', false, 3.9]])
-    expect(found[0].efforts).toEqual(['low', 'max'])
+    const found = openCodeModels(entry('opencode/own-free', 0) + entry('openrouter/a/b:free', 0) + entry('deepseek/chat', 1) + entry('moonshotai/k', 1) + entry('new-one/x', 1))
+    expect(found.map(({ provider, free, cost }) => [provider, free, cost])).toEqual([
+      ['OpenCode', true, 0], ['OpenRouter', true, 0], ['DeepSeek', false, 3.9], ['Kimi (Moonshot)', false, 3.9], ['new-one', false, 3.9]
+    ])
+    expect(found[1].efforts).toEqual(['low', 'max'])
   })
 })
 

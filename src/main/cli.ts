@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import * as fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { PROGRAMS } from '../shared/services.ts'
+import { API_SERVICES, PROGRAMS } from '../shared/services.ts'
 import type { AiModel, AiProgram, AiProgramStatus } from '../shared/types.ts'
 import { dataFile } from './data.ts'
 import { costOf, inOrder } from './services.ts'
@@ -81,7 +81,14 @@ async function run(
       resolve(result(0))
       stop()
     })
-    child.stderr.on('data', (chunk) => error.push(chunk))
+    child.stderr.on('data', (chunk) => {
+      error.push(chunk)
+      // OpenCode would go on trying without end.
+      if (program !== 'opencode' || !/Free usage (limit reached|exceeded)/.test(result(0).error)) return
+      clearTimeout(timer)
+      reject(new Error('OpenCode’s free limit reached. Try again later, or choose another model.'))
+      stop()
+    })
     // It may stop before it has read everything. How it ended says more.
     child.stdin.on('error', () => {})
     if (answer) child.stdin.write(input)
@@ -169,7 +176,8 @@ const ASK: Record<AiProgram, (question: CliQuestion, timeout: number) => Promise
   },
 
   async opencode({ prompt, content, schema, model, effort, mostReasoning }, timeout) {
-    const permission = { '*': 'deny' }
+    // OpenCode's own free models only answer when its read tool is on. No file is allowed, and an answer that tried is thrown away.
+    const permission = isOwn(model) ? { '*': 'deny', read: { '*': 'deny', none: 'allow' }, external_directory: 'deny' } : { '*': 'deny' }
     const config = {
       share: 'disabled',
       permission,
@@ -182,7 +190,7 @@ const ASK: Record<AiProgram, (question: CliQuestion, timeout: number) => Promise
         }
       }
     }
-    const args = ['run', '--pure', '--format', 'json', '--agent', 'reviewer', '--model', model, ...(effort ? ['--variant', effort] : []), '--title', 'Research Assistant']
+    const args = ['run', '--pure', '--format', 'json', '--agent', 'reviewer', '--model', model, ...(effort ? ['--variant', effort] : []), '--title', 'Research Assistant', ...(isOwn(model) ? ['--print-logs'] : [])]
     const { out, error } = await run('opencode', args, timeout, content, { ...openCodeEnv(), OPENCODE_CONFIG_CONTENT: JSON.stringify(config) })
     const all = events(out)
     const failed = all.find(({ type }) => type === 'error')?.error
@@ -199,6 +207,9 @@ const ASK: Record<AiProgram, (question: CliQuestion, timeout: number) => Promise
  * were only named, with 1,000 it missed 3. See docs/technical/backend/ai.md.
  */
 const LEAST_REASONING = 1000
+
+/** From OpenCode itself, and not from a service that was added to it. */
+const isOwn = (model: string) => model.startsWith('opencode/')
 
 /** OpenCode with its sign-ins, but without the user's own settings, plugins and history. */
 const openCodeEnv = () => ({
@@ -308,6 +319,10 @@ export async function programStatus(program: AiProgram, again = true): Promise<A
   }
 }
 
+/** The name of a service inside OpenCode, which has its own short names for them. */
+const providerName = (id: string) =>
+  id === 'opencode' ? 'OpenCode' : (Object.entries(API_SERVICES).find(([key, { catalog }]) => key === id || catalog === id)?.[1].name ?? id)
+
 /** Each is its name on a line, and then its details as JSON. */
 export function openCodeModels(out: string): AiModel[] {
   return out.split(/\r?\n(?=[\w-]+\/\S+\r?\n\{)/).flatMap((part) => {
@@ -316,16 +331,17 @@ export function openCodeModels(out: string): AiModel[] {
       const id = part.slice(0, start).trim()
       const { name, cost, capabilities, variants } = JSON.parse(part.slice(start))
       const isFree = !cost?.input && !cost?.output
-      // OpenCode allows its own free models only in its own apps.
-      if ((isFree && id.startsWith('opencode/')) || capabilities?.output?.text === false) return []
+      if (capabilities?.output?.text === false) return []
+      const free = id.endsWith(':free') || (isFree && isOwn(id))
       return [
         {
           id,
-          name: `${name ?? id} · ${id.split('/')[0]}`,
-          free: id.endsWith(':free'),
+          name: name ?? id,
+          provider: providerName(id.split('/')[0]),
+          free,
           // For a million tokens.
           cost: costOf(cost?.input, cost?.output) / 1e6,
-          ...(isFree && !id.endsWith(':free') && { note: 'OpenCode lists no price' }),
+          ...(isFree && !free && { note: 'OpenCode lists no price' }),
           noRetention: false,
           structured: true,
           reasoning: !!capabilities?.reasoning,

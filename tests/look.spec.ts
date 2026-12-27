@@ -94,6 +94,39 @@ test('the outline goes to a heading', async ({ page, context }) => {
   await expect(outline.getByRole('button')).toHaveText(['First & foremost', 'Small part', 'At Last'])
 })
 
+test('the models inside OpenCode are separated by service, each with a tag', async ({ page, context }) => {
+  await withoutAi(context, false)
+  const model = (provider: string, n: number, more = {}) => ({
+    id: `${provider}/${n}`, name: `Model ${n}`, provider, free: false, cost: n, noRetention: false, structured: true, reasoning: false, efforts: [], ...more
+  })
+  const models = [
+    model('OpenCode', 1, { name: 'DeepSeek Free', free: true, cost: 0 }),
+    ...Array.from({ length: 70 }, (_, n) => model('OpenRouter', n)), model('NVIDIA', 1), model('NVIDIA', 2)
+  ]
+  await context.route('**/api/aiProgram', (route) =>
+    route.fulfill({ json: route.request().postDataJSON()[0] === 'opencode' ? { state: 'ready', text: '', models } : { state: 'missing', text: '', models: [] } })
+  )
+  await open(page, 'Services', 'One sentence is enough here.')
+  await page.getByRole('button', { name: 'Set up the AI' }).click()
+  const cli = page.getByRole('dialog', { name: 'Settings' }).getByRole('region', { name: 'CLI' })
+  await cli.getByRole('button', { name: /^CLI/ }).click()
+  await cli.getByRole('radio', { name: /OpenCode/ }).check()
+  const picker = cli.locator('.picker')
+  await picker.locator('summary').click()
+  await expect(picker.locator('.provider')).toHaveText(['OpenCode 1', 'OpenRouter 70', 'NVIDIA 2'])
+  await expect(picker.getByRole('button', { name: /^DeepSeek Free OpenCode Free/ })).toBeVisible()
+  await expect(picker.locator('.tag')).toHaveCount(1 + 5 + 2)
+  await picker.getByRole('button', { name: 'Show all 70 of OpenRouter' }).click()
+  await expect(picker.locator('.provider')).toHaveText(['OpenRouter 70'])
+  await expect(picker.getByText('10 more. Type a name')).toBeVisible()
+  await picker.getByRole('searchbox').fill('model 69')
+  await expect(picker.locator('.tag')).toHaveCount(1)
+  await picker.getByRole('searchbox').fill('')
+  await picker.getByRole('group', { name: 'Show models of' }).getByRole('button', { name: 'NVIDIA' }).click()
+  await picker.getByRole('button', { name: /^Model 2/ }).click()
+  await expect(picker.locator('summary')).toContainText('Model 2 · NVIDIA')
+})
+
 test('CLI and API key are two windows, and the AI can be switched while writing', async ({ page, context }) => {
   await withoutAi(context, false)
   const model = (id: string, name: string, efforts: string[]) => ({ id, name, efforts, free: false, cost: 0, noRetention: false, structured: true, reasoning: true })

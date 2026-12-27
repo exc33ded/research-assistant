@@ -235,6 +235,8 @@ export interface AiModel {
   id: string
   name: string
   free: boolean
+  /** Which service runs it, when the list has models of several. */
+  provider?: string
   /** Dollars for about 1,000 checks. */
   cost: number
   /** Said instead of the price. */

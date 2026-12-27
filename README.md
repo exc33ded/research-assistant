@@ -125,7 +125,7 @@ For people who have Claude Code, Codex or OpenCode on their computer. It uses yo
 
 - **Claude Code** is for your own use only: Anthropic does not let apps offer Claude plans to other people.
 - **Codex** has not been tested with a real account yet. An old version cannot read today's list of models, and the settings say so.
-- **OpenCode** lists the models of the services you have added to it. Its own free models work only in its own apps, so they are left out.
+- **OpenCode** lists the models of the services you have added to it, such as OpenRouter or NVIDIA, each in its own section. Its own free models, such as DeepSeek V4.1 Flash, are there for a limited time, and some use your text for training.
 
 ### API key: any service
 
