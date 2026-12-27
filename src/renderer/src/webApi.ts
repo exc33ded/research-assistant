@@ -1,4 +1,4 @@
-import type { AddedPdfs } from '../../shared/types'
+import type { AddedPdfs, ImportedDraft } from '../../shared/types'
 
 /** Stands in for the Electron connection when the app runs in a browser. */
 
@@ -90,7 +90,10 @@ export const webApi: Window['api'] = {
     const tex = files.find((f) => /\.tex$/i.test(f.name))
     if (!tex) throw new Error('Choose a .tex file. You can select its .bib files at the same time.')
     const bibs = files.filter((f) => /\.bib$/i.test(f.name))
-    return call('importDraft', dir, await readText(tex), await Promise.all(bibs.map(async (bib) => ({ name: bib.name, text: await readText(bib) }))))
+    const imported: ImportedDraft = await call('importDraft', dir, await readText(tex), await Promise.all(bibs.map(async (bib) => ({ name: bib.name, text: await readText(bib) }))))
+    const left = files.filter((f) => f !== tex && !bibs.includes(f)).map((f) => f.name)
+    if (left.length > 0) imported.notes.unshift(`Not imported: ${left.join(', ')}. Only one .tex file and its .bib files can be imported.`)
+    return imported
   },
   analyzeDraft: (draft, count) => call('analyzeDraft', draft, count),
   exportDraft: (dir, format) => call('exportDraft', dir, format),

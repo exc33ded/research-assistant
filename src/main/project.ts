@@ -150,7 +150,7 @@ export function checkProjectName(name: string): void {
 
 function newDraft(name: string): string {
   const title = name.replace(/[#$%&_{}]/g, '\\$&').replace(/[\^~]/g, '\\$&{}')
-  return `\\documentclass{article}
+  return `\\documentclass[a4paper]{article}
 
 \\title{${title}}
 \\author{}
@@ -332,6 +332,15 @@ function findImage(dir: string, file: string, endings: string[]): { file: string
 /** In the order in which LaTeX looks for them. */
 const IMAGES = ['.pdf', '.png', '.jpg', '.jpeg', '.eps']
 
+/** The images a draft shows, with the file of each that is in the project. */
+function imagesOf(dir: string, tex: string) {
+  const names = [...tex.replace(/(?<!\\)%.*/g, '').matchAll(/\\includegraphics\*?\s*(?:\[[^\]]*\]\s*)?\{([^{}]*)\}/g)].map(([, file]) => file.trim())
+  return [...new Set(names)].map((name) => ({
+    name,
+    image: ['', ...graphicFolders(tex)].map((folder) => findImage(dir, folder + name, IMAGES)).find((found) => found)
+  }))
+}
+
 export const readImage = async (dir: string, file: string): Promise<Uint8Array | null> => findImage(dir, file, IMAGES)?.bytes ?? null
 
 const confirmed = (library: Paper[]) => library.filter((paper) => paper.status === 'confirmed')
@@ -461,6 +470,10 @@ export function importDraft(dir: string, draft: { tex: string; bibs?: { name: st
     if (tex === null) {
       notes.push('The draft has no \\bibliography command, so add \\bibliography{references} where the reference list should go.')
     }
+    const missing = imagesOf(dir, draft.tex).filter(({ image }) => !image)
+    if (missing.length > 0) {
+      notes.push(`The draft shows images that are not in the project folder: ${missing.map(({ name }) => name).join(', ')}. Copy them to the same place in ${dir}.`)
+    }
     await writeSafely(texFile(dir), tex ?? draft.tex)
     return { project: await readProject(dir), notes }
   })
@@ -522,8 +535,7 @@ export function exportDraft(dir: string, target: string, format: ExportFormat): 
       await writeSafely(path.join(folder, 'paper.tex'), tex)
       await writeSafely(path.join(folder, 'references.bib'), bib)
       const missing: string[] = []
-      for (const name of new Set([...tex.replace(/(?<!\\)%.*/g, '').matchAll(/\\includegraphics\*?\s*(?:\[[^\]]*\]\s*)?\{([^{}]*)\}/g)].map(([, file]) => file.trim()))) {
-        const image = ['', ...graphicFolders(tex)].map((folder) => findImage(dir, folder + name, IMAGES)).find((found) => found)
+      for (const { name, image } of imagesOf(dir, tex)) {
         if (image) await writeSafely(path.join(folder, path.relative(dir, path.resolve(dir, image.file))), image.bytes)
         else missing.push(name)
       }

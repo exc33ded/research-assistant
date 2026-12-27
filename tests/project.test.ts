@@ -296,6 +296,12 @@ describe('import and export', () => {
     expect(notes).toEqual([])
   })
 
+  it('names the images of an imported draft that are not in the project', async () => {
+    await write('\x89PNG', 'here.png')
+    const { notes } = await importDraft(dir, { tex: '\\includegraphics{here}\\includegraphics[width=5cm]{figures/plot.png}\n% \\includegraphics{old}\n\\bibliography{x}' })
+    expect(notes).toEqual([expect.stringContaining('not in the project folder: figures/plot.png.')])
+  })
+
   it('refuses to save over a version it does not know', async () => {
     await saveTex(dir, 'from another tab')
     expect(await saveTex(dir, 'stale', ['an hour ago'])).toBe(false)

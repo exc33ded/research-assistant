@@ -74,14 +74,25 @@ test('without JavaScript, the website is plain text that can be read', async ({ 
   expect((await page.getByRole('heading', { name: 'AI asks. You decide.' }).boundingBox())!.width).toBeGreaterThan(100)
 })
 
-test('the AI knocks the paper away, which comes to rest again', async ({ page }) => {
+test('the AI knocks the paper once, by the clock and not by the scroll', async ({ page }) => {
   await page.goto(url)
-  const left = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.sheet')!).transform).e)
-  const rings = () => page.locator('.waves circle').evaluateAll((all) => all.filter((ring) => Number(getComputedStyle(ring).opacity) > 0.05).length)
-  await scroll(page, 8.89 / 16.8)
-  await expect.poll(left).toBeGreaterThan(20)
-  expect(await rings()).toBeGreaterThan(0)
-  await scroll(page, 10.45 / 16.8)
-  await expect.poll(left).toBeCloseTo(0, 0)
-  await expect.poll(rings).toBe(0)
+  const isKnocked = () => page.evaluate(() => [...document.querySelectorAll('.waves .echo')].some((echo) => Number(getComputedStyle(echo).opacity) > 0))
+  await scroll(page, 8.7 / 16.8)
+  await expect(page.locator('.headline')).toHaveText('AI asks.\nYou decide.')
+  await page.waitForFunction(() => !document.querySelector('.is-moving'))
+  expect(await isKnocked()).toBe(false)
+  await scroll(page, 8.95 / 16.8)
+  await page.waitForFunction(() => [...document.querySelectorAll('.waves .echo')].some((echo) => Number(getComputedStyle(echo).opacity) > 0.2))
+  // It goes away without any scrolling.
+  await expect.poll(isKnocked).toBe(false)
+  // And going back does not show it.
+  await page.evaluate(() => {
+    const seen = window as unknown as { knocked: boolean }
+    new MutationObserver(() => {
+      seen.knocked ||= [...document.querySelectorAll('.waves .echo')].some((echo) => Number(getComputedStyle(echo).opacity) > 0)
+    }).observe(document.querySelector('.waves')!, { attributes: true, subtree: true })
+  })
+  await scroll(page, 8.7 / 16.8)
+  await page.waitForTimeout(800)
+  expect(await page.evaluate(() => (window as unknown as { knocked?: boolean }).knocked ?? false)).toBe(false)
 })

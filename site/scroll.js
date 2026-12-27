@@ -1,7 +1,7 @@
 /*
  * Everything on the stage follows from one number: how many screens have been scrolled.
  * So each moment looks the same whether it is reached from above or from below.
- * All times below are in screens.
+ * All times below are in screens. Only the knock when something hits the paper runs by the clock.
  */
 
 /** What the headline says from which moment on. The words are deleted and typed, as by a writer. */
@@ -50,15 +50,15 @@ const clamp = (value, least = 0, most = 1) => Math.min(most, Math.max(least, val
 const part = (at, [from, to]) => clamp((at - from) / (to - from))
 const soft = (t) => t * t * (3 - 2 * t)
 const mix = (a, b, t) => a + (b - a) * t
-/** Falls faster and faster, then bounces a little. 1 is where it belongs. */
-const fall = (t) => (t < 0.75 ? (t / 0.75) ** 2 : 1 - 0.035 * Math.sin(((t - 0.75) / 0.25) * Math.PI))
 /** Falls faster and faster, and then holds on to what it has hit. */
 const hit = (t) => Math.min(1, (t / 0.75) ** 2)
 const hitTime = ([from, to]) => mix(from, to, 0.75)
-/** Knocked away and back again, less each time. `since` is how long ago, in screens. */
-const spring = (since) => (since > 0 ? Math.exp(-since * 9) * Math.sin(since * 28) : 0)
+/** Knocked away and back again, less each time. `since` is in seconds. */
+const spring = (since) => Math.exp(-since * 9) * Math.sin(since * 28)
+/** How long a knock lasts, in seconds. */
+const KNOCK = 0.7
 /** Pale over the desk, ink on the paper. `above` is how many pixels something is above the paper. */
-const colorAt = (above) => `color-mix(in oklab, var(--mint) ${clamp(above * 4 + 40, 0, 100)}%, var(--ink))`
+const colorAt = (above) => `color-mix(in oklab, var(--rose) ${clamp(above * 4 + 40, 0, 100)}%, var(--ink))`
 /** The same for each letter every time, but without a pattern: from -1 to 1. */
 const chance = (i) => (Math.sin(i * 127.1 + 3) * 43758.5453) % 1
 
@@ -126,7 +126,6 @@ function prepare(stage) {
     return { element, pieces, length: pieces.reduce((sum, { text }) => sum + text.length, 0), when: PARTS[element.dataset.type] }
   })
   const drops = find('[data-drop]').map((element, i) => ({ element, side: i % 2 ? 1 : -1, when: PARTS[element.dataset.drop] }))
-  const landings = [PARTS.title, ...drops.map(({ when }) => when)].map(hitTime)
   const caret = make('caret')
   title.before(caret)
 
@@ -149,22 +148,31 @@ function prepare(stage) {
     return { element, ...rest }
   })
 
-  // What joins the paper knocks it away, and rings spread from there. `push` is in pixels, to the right and down.
+  // What lands gives the paper a small knock, once, on the way down. `push` is in pixels, to the right and down.
+  // It also leaves two echoes in its own color: `around` it, or as a soft light `under` it or along an edge of the app.
   const hits = [
-    { time: hitTime(AI), size: 0.6 },
-    { time: hitTime(PIECES.side.when), push: [26, 0], size: 0.4 },
-    { time: hitTime(PIECES.bar.when), push: [0, 20], size: 0.4 },
-    { time: hitTime(PIECES.review.when), push: [-26, 0], size: 0.4 },
-    // The plugs go into the AI, not into the paper.
-    ...PLUGS.each.map((from) => ({ time: from + 0.2, push: [0, 0], size: 0.09 }))
+    // The last letter of the title lands at 3.
+    ...[{ element: title, time: 3 }, ...drops.map(({ element, when }) => ({ element, time: hitTime(when) }))]
+      .map(({ element, time }) => ({ time, push: [0, 5], under: element })),
+    ...cites.map((cite, i) => ({ time: SOURCES.each[i] + 0.5, push: [0, 3], around: cite, grow: 7, color: '#b04a5a' })),
+    ...signs.map((sign, i) => ({ time: REMARKS[i][0] + 0.15, push: [0, 3], around: sign, grow: 7, color: getComputedStyle(sign).backgroundColor })),
+    ...[hitTime(AI), ...PLUGS.each.map((from) => from + 0.2)].map((time) => ({ time, around: ai, grow: 12 })),
+    { time: hitTime(PIECES.side.when), push: [8, 0], from: [0, 0], to: [0, 1] },
+    { time: hitTime(PIECES.bar.when), push: [0, 7], from: [0, 0], to: [1, 0] },
+    { time: hitTime(PIECES.review.when), push: [-8, 0], from: [1, 0], to: [1, 1] }
   ].map((each) => ({
     ...each,
-    rings: [0, 1, 2].map(() => {
-      const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
-      one('.waves').append(ring)
-      return ring
+    since: KNOCK,
+    echoes: [0, 1].map(() => {
+      const echo = document.createElementNS('http://www.w3.org/2000/svg', each.around ? 'rect' : 'path')
+      echo.setAttribute('class', 'echo')
+      if (each.color) echo.style.stroke = each.color
+      one('.waves').append(echo)
+      return echo
     })
   }))
+  let before = Infinity
+  let clock = 0
 
   /** How far the paper has been moved up, as in a typewriter, to keep what matters in view. */
   let lift = 0
@@ -192,14 +200,14 @@ function prepare(stage) {
     letters.forEach((letter, i) => {
       const begin = PARTS.title[0] + 0.4 * Math.abs(chance(i))
       const t = part(at, [begin, begin + 0.4])
-      const rest = 1 - fall(t)
+      const rest = 1 - hit(t)
       letter.style.opacity = t ? 1 : 0
       letter.style.transform = `translate(${chance(i + 50) * 14 * rest}vw, ${-titleFall * rest}px) rotate(${chance(i + 90) * 220 * rest}deg) scale(${1 + 2.2 * rest})`
       letter.style.color = colorAt(titleFall * rest - titleTop)
     })
     drops.forEach(({ element, side, when }, i) => {
       const t = part(at, when)
-      const rest = 1 - fall(t)
+      const rest = 1 - hit(t)
       element.style.opacity = t ? 1 : 0
       element.style.transform = `translate(${side * 12 * rest}vw, ${-above(tops[i]) * rest}px) rotate(${side * 40 * rest}deg)`
       element.style.color = colorAt(above(tops[i]) * rest - tops[i])
@@ -233,7 +241,7 @@ function prepare(stage) {
       sign.style.display = t ? 'inline-block' : 'none'
       // They light up when the last plug is in.
       const pulse = Math.sin(part(at, [PLUGS.each[2] + 0.25, PLUGS.each[2] + 0.5]) * Math.PI)
-      sign.style.transform = `translateY(${-above(sign.offsetTop) * (1 - fall(t))}px) scale(${1 + pulse * 0.7})`
+      sign.style.transform = `translateY(${-above(sign.offsetTop) * (1 - hit(t))}px) scale(${1 + pulse * 0.7})`
     })
 
     // What is being written or added has to be in view.
@@ -268,6 +276,14 @@ function prepare(stage) {
   return (at, isStill = false) => {
     const wide = stage.clientWidth
     const high = stage.clientHeight
+    const now = performance.now()
+    for (const each of hits) {
+      // Not after a jump to somewhere far below it.
+      const isHit = !isStill && before < each.time && at >= each.time && at - each.time < 0.4
+      each.since = isStill ? KNOCK : isHit ? 0 : Math.min(KNOCK, each.since + (now - clock) / 1000)
+    }
+    before = at
+    clock = now
     drawWords(at)
     const goal = drawPaper(at, high)
     lift = isStill || Math.abs(goal - lift) < 0.5 ? goal : lift + (goal - lift) * 0.14
@@ -283,19 +299,12 @@ function prepare(stage) {
     const centered = (length) => (length - length * size) / 2
     const x = go * (box.x + mx - sheet.offsetLeft - centered(sheet.offsetWidth))
     const y = go * (box.y + my - sheet.offsetTop - centered(sheet.offsetHeight))
-    // What lands makes the paper give a little.
-    const push = landings.reduce((sum, landing) => sum + (at > landing ? Math.exp(-(at - landing) * 14) * Math.min(1, (at - landing) * 30) : 0), 0)
     const lie = 1 - part(at, [1.5, 2.3])
-    hits[0].push = isTall.matches ? [10, 34] : [60, 0]
-    const knock = [0, 1].map((side) => hits.reduce((sum, { time, push }) => sum + push[side] * spring(at - time), 0))
-    const turn = spring(at - hits[0].time)
-    sheet.style.transform = `translate(${x + knock[0]}px, ${y + knock[1] + push * 9}px) rotate(${-2.2 * lie + push * 0.35 + turn * 2}deg) scale(${size * (1 - Math.abs(turn) * 0.03)})`
-    // The knock runs down through the text, so that lower lines move later.
-    for (const line of feed.children) {
-      const later = (line.offsetTop / sheet.offsetHeight) * 0.3
-      const moved = hits.reduce((sum, { time, push }) => sum + push[0] * 0.4 * spring(at - time - later), 0)
-      line.style.translate = Math.abs(moved) > 0.1 ? `${moved}px` : ''
+    for (const each of hits) {
+      if (each.around === ai) each.push = isTall.matches ? [0, 9] : [9, 0]
     }
+    const knock = [0, 1].map((side) => hits.reduce((sum, { since, push }) => sum + (since < KNOCK ? push[side] * spring(since) : 0), 0))
+    sheet.style.transform = `translate(${x + knock[0]}px, ${y + knock[1]}px) rotate(${-2.2 * lie}deg) scale(${size})`
     sheet.style.clipPath = go ? `inset(0 -100vw ${go * Math.max(0, sheet.offsetHeight - mh / size)}px)` : ''
 
     app.style.cssText = `width:${box.w}px;height:${box.h}px;transform:translate(${box.x + knock[0]}px,${box.y + knock[1]}px)`
@@ -359,7 +368,7 @@ function prepare(stage) {
 
     // From the side, against the edge of the paper.
     const away = 1 - hit(part(at, AI))
-    ai.style.transform = `translate(${-26 * away}vw, ${-(sheet.offsetTop + 120) * away}px) rotate(${-50 * away}deg) scale(${1 + 0.25 * Math.abs(spring(at - hits[0].time))})`
+    ai.style.transform = `translate(${-26 * away}vw, ${-(sheet.offsetTop + 120) * away}px) rotate(${-50 * away}deg)`
     show(ai, (at > AI[0] ? 1 : 0) - part(at, [REVEAL.words, REVEAL.words + 0.2]))
     const plugged = PLUGS.each.findLastIndex((from) => at >= from + 0.2)
     setText(one('.ai-name'), plugged < 0 ? 'AI reviewer' : PLUGS.names[plugged])
@@ -372,21 +381,36 @@ function prepare(stage) {
       node.classList.toggle('is-in', i === plugged)
     })
 
-    const seam = { x: box.x + mx, y: box.y + my }
-    const places = [
-      isTall.matches ? { x: socket.x + socket.w / 2, y: socket.y + socket.h } : { x: socket.x + socket.w - 20, y: socket.y + socket.h / 2 },
-      { x: seam.x, y: seam.y + mh / 2 }, { x: seam.x + mw / 2, y: seam.y }, { x: seam.x + mw, y: seam.y + mh / 2 },
-      ...PLUGS.each.map(() => ({ x: socket.x + 14, y: socket.y + socket.h / 2 }))
-    ]
-    hits.forEach(({ time, size, rings }, i) => rings.forEach((ring, n) => {
-      const t = part(at, [time + n * 0.05, time + n * 0.05 + 0.4])
-      ring.style.opacity = t && 0.8 * (1 - t) ** 1.5
-      if (!t || t === 1) return
-      ring.setAttribute('cx', places[i].x)
-      ring.setAttribute('cy', places[i].y)
-      ring.setAttribute('r', Math.max(wide, high) * size * (1 - (1 - t) ** 2))
-      ring.setAttribute('stroke-width', mix(5, 1, t))
-    }))
+    for (const { since, echoes, push, around, grow, under, from, to } of hits) {
+      if (since === KNOCK) {
+        for (const echo of echoes) echo.style.opacity = 0
+        continue
+      }
+      echoes.forEach((echo, n) => {
+        const t = clamp((since - n * 0.12) / 0.5)
+        const far = 1 - (1 - t) ** 2
+        echo.style.opacity = t && (1 - t) * (around ? 1 : under ? 0.45 : 0.6)
+        if (around) {
+          const { x, y, w, h } = rect(around)
+          // It has been taken away again.
+          if (!w) echo.style.opacity = 0
+          const wider = 1 + grow * far
+          const round = Math.min(h / 2, parseFloat(getComputedStyle(around).borderRadius) || 4)
+          const outline = { x: x - wider, y: y - wider, width: w + 2 * wider, height: h + 2 * wider, rx: round + wider }
+          for (const [name, value] of Object.entries(outline)) echo.setAttribute(name, value)
+        } else if (under) {
+          const range = document.createRange()
+          range.selectNodeContents(under)
+          const { x, y, w, h } = rect(range)
+          echo.setAttribute('d', `M${x} ${y + h + 10 * far}h${w}`)
+        } else {
+          // Along the whole edge, and from there into the paper.
+          const point = (corner) => [mx, my].map((start, side) =>
+            [box.x, box.y][side] + start + [mw, mh][side] * corner[side] + Math.sign(push[side]) * (4 + 34 * far)).join(' ')
+          echo.setAttribute('d', `M${point(from)}L${point(to)}`)
+        }
+      })
+    }
 
     remarks.forEach((remark, i) => {
       const [from, to] = REMARKS[i]
@@ -415,7 +439,7 @@ function prepare(stage) {
       file.style.transform = `translateY(${-out * file.offsetHeight * 0.8}px) rotate(${(i - 1) * 4 * out}deg)`
       show(file, lower === 1 && t ? 1 : 0)
     })
-    return lift === goal
+    return lift === goal && hits.every(({ since }) => since === KNOCK)
   }
 }
 

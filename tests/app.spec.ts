@@ -119,12 +119,14 @@ test('import a draft, and refuse one that is not UTF-8', async ({ page }) => {
   await choose([{ name: 'old.tex', mimeType: 'text/plain', buffer: Buffer.from('Caf\u00e9', 'latin1') }])
   await expect(page.getByText('old.tex is not saved as UTF-8')).toBeVisible()
   await choose([
-    { name: 'mine.tex', mimeType: 'text/plain', buffer: Buffer.from('Caf\u00e9 study \\cite{smith2020}.') },
+    { name: 'mine.tex', mimeType: 'text/plain', buffer: Buffer.from('Caf\u00e9 study \\cite{smith2020}. \\includegraphics{plot.png}') },
+    { name: 'plot.png', mimeType: 'image/png', buffer: Buffer.from('\x89PNG', 'latin1') },
     { name: 'mine.bib', mimeType: 'text/plain', buffer: Buffer.from('@article{smith2020, title={Mine}}') }
   ])
   await expect(page.locator('.cm-content')).toContainText('Caf\u00e9 study')
   await expect(page.locator('.cm-content')).toContainText('[Mine]')
   await expect(page.getByText(/no \\bibliography command/)).toBeVisible()
+  await expect(page.getByText(/Not imported: plot\.png\..*not in the project folder: plot\.png\./)).toBeVisible()
   expect(readFileSync(join(root, 'Imported', 'references.bib'), 'utf8')).toContain('@article{smith2020, title={Mine}}')
 })
 
@@ -184,7 +186,8 @@ test('a damaged PDF is listed and does not stop the others', async ({ page }) =>
   await page.getByRole('button', { name: 'Add details of broken' }).click()
   await page.getByRole('button', { name: 'Remove\u2026' }).click()
   await page.getByRole('button', { name: 'Remove paper' }).click()
-  await expect(page.getByRole('dialog')).toBeHidden()
+  // Not toBeHidden, which fails at once while both the paper and its details are still open.
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('No readable text')).toBeHidden()
 })
 

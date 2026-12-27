@@ -11,7 +11,7 @@ Recommend relevant papers the user has not thought of, beyond the ones their dra
 
 ## A fixed format for importing a draft
 
-Asked for on 2026-12-27, not built. Today, images chosen with a draft are ignored without a word, of several `.tex` files only the first is used, and any `.tex` text can replace the draft.
+Asked for on 2026-12-27, not built. Today, images chosen with a draft are not imported, only named in a message, of several `.tex` files only the first is used, and any `.tex` text can replace the draft.
 
 - **Accept:** one complete `.tex` file (`\documentclass` to `\end{document}`), any `.bib` files, and the PNG, JPEG and PDF images that the draft shows.
 - **A window before the import:** it explains the format, lists each chosen file with what will happen to it, and names images that are missing and text that the draft takes from other files (`\input`). Import only works with exactly one good `.tex` file.

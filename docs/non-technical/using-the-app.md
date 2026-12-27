@@ -170,11 +170,13 @@ Your draft saves by itself shortly after you stop typing. If the same draft was 
 
 ## Importing a draft
 
-Press **Import draft** at the bottom left and choose a `.tex` file, with its `.bib` files selected at the same time. Both must be saved as UTF-8. Your previous draft is backed up first. The draft's bibliography command is changed to use `references.bib`, because that is the file the app exports. Anything you need to know, such as a reference that was skipped because its key was already in use, is shown after the import.
+Press **Import draft** at the bottom left and choose a `.tex` file, with its `.bib` files selected at the same time. Both must be saved as UTF-8. Your previous draft is backed up first. The draft's bibliography command is changed to use `references.bib`, because that is the file the app exports. PDF and Word files cannot be imported as a draft, and images are not imported yet.
+
+Anything you need to know is shown after the import: a reference that was skipped because its key was already in use, a file you chose that was not imported, and images the draft shows that are not in the project folder. Copy those images there yourself.
 
 ## Exporting
 
-Press **Export** and choose one of these. Everything goes to the `Exports` folder inside your projects folder.
+Press **Export** and choose one of these. Everything goes to the `Exports` folder inside your projects folder. Word files are A4, and so are papers you start in the app. An imported draft keeps its own size.
 
 - **For Overleaf:** a new folder with `paper.tex`, `references.bib` and your images, ready to upload. The app names images it could not find. Other files your draft uses, such as a journal's template, are not included.
 - **Word, IEEE style** or **Word, APA style:** a `.docx` file with real Word citations, equations, tables, images and a reference list. In Word, you can change the style under **References**. Images must be PNG, JPEG or GIF. For a figure that is a PDF, the app leaves a note in its place.

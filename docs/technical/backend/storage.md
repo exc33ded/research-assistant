@@ -48,7 +48,7 @@ If `references.bib` already has an entry with the same title, the paper takes ov
 
 ## Import
 
-`importDraft` backs up the old draft, adds the imported references, and points `\bibliography` and `\addbibresource` at `references.bib`. It returns notes for the user about skipped keys or a missing bibliography command.
+`importDraft` backs up the old draft, adds the imported references, and points `\bibliography` and `\addbibresource` at `references.bib`. It returns notes for the user about skipped keys, a missing bibliography command, and images that the draft shows but the project does not have. `webApi.ts` adds the names of chosen files that were left out.
 
 ## Export
 

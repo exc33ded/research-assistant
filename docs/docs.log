@@ -124,3 +124,18 @@ no docs changed: plot.md describes the website
 
 == 2026-12-27 62d9eb9  the website shakes when parts join, and is published from the project
 no docs changed: plot.md describes the website and the upload
+
+== 2026-12-27 2102ac7  a smaller knock on the website
+no docs changed: plot.md describes it
+
+== 2026-12-27 9b49de6  a different echo for each part of the website
+no docs changed: plot.md describes it
+
+== 2026-12-27 a55d4bb  echoes for all parts of the website
+no docs changed: plot.md describes them
+
+== 2026-12-27 7d2cf76  the website is wine red
+no docs changed: plot.md has the color
+
+== 2026-12-27 e381cae  import messages, A4, new icon
+updated: non-technical/using-the-app.md, technical/backend/storage.md, FUTURE_WORK.md
