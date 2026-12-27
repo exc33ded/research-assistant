@@ -132,6 +132,12 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
   useEffect(() => {
     window.api.aiStatus().then(setAi, (e) => setNotice(errorText(e)))
   }, [review.checking, review.analyzing])
+  // Another tab may have changed the settings.
+  useEffect(() => {
+    const look = () => void window.api.aiStatus().then(setAi, () => {})
+    window.addEventListener('focus', look)
+    return () => window.removeEventListener('focus', look)
+  }, [])
 
   const aiReady = !!ai?.isReady
   /** The first time, the user sees what is sent and who may keep it. */

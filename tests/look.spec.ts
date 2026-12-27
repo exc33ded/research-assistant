@@ -247,6 +247,21 @@ test('Ollama takes the name of any model, and needs no key', async ({ page, cont
   expect(saved).toMatchObject({ service: 'ollama', model: 'my-own-model', modelName: 'my-own-model' })
 })
 
+test('an open draft shows the AI that was chosen in another tab', async ({ page, context }) => {
+  await withoutTour(context)
+  let modelName = 'Old Model'
+  await context.route('**/api/aiStatus', (route) => {
+    const settings = { service: 'claude', address: '', model: modelName, modelName, effort: '', adviceEffort: '', backup: '', noRetention: false, auto: false, dailyLimit: 50 }
+    return route.fulfill({ json: { keys: [], choices: [settings], isSetUp: true, isReady: true, usedToday: 0, pausedUntil: 0, settings } })
+  })
+  await open(page, 'Other Tab', 'One sentence is enough here.')
+  await page.getByRole('button', { name: /^Review/ }).click()
+  await expect(page.getByTitle('Choose the AI')).toContainText('Old Model')
+  modelName = 'New Model'
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.getByTitle('Choose the AI')).toContainText('New Model')
+})
+
 test('says that the AI is not set up, and opens its settings instead of failing', async ({ page, context }) => {
   await withoutAi(context, false)
   await open(page, 'No Key', 'One sentence is enough here.')
