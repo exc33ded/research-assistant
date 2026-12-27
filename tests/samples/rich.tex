@@ -1,0 +1,123 @@
+% A paper written for testing the Word export. All facts are public.
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,graphicx,booktabs}
+\usepackage{natbib}
+\newtheorem{theorem}{Theorem}
+\newcommand{\bleu}{\textsc{Bleu}}
+\newcommand{\pair}[2]{#1--#2}
+
+\title{Attention Models for Translation:\\ A Short Review \& Test}
+\author{Ada Example\thanks{Supported by nobody.} \and Bo Sample}
+\date{June 2024}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We review the Transformer~\cite{vaswani2017attention} and measure it with \bleu{} at 100\% coverage.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+Neural translation changed quickly. The \textbf{Transformer} uses \emph{only} attention~\cite{vaswani2017attention}, while
+earlier work used recurrent networks \citep{hochreiter1997long,sutskever2013training}. % a private remark
+Pre-training came next~\cite{devlin2019bert, radford2022robust,hochreiter1997long}.
+
+\citet{devlin2019bert} masked words, and \citet[p.~4173]{devlin2019bert} give the details.
+As \citet{vaswani2017attention} and \citeauthor{papineni2002bleu} (\citeyear{papineni2002bleu}) showed, scores matter
+\cite[p.~3]{hochreiter1997long}. See also \citep[see][pp.~311--313]{papineni2002bleu} and~\cite[Chapter~10]{goodfellow2016deep}.
+Text encoding follows \cite{unicode2022}, logic follows \cite{godel1931formal}, and prose follows \cite{knuth1984literate}.
+A key that does not exist: \cite{nobody1999missing}.
+
+``Double quotes'', `single quotes', an en dash 1990--2000, an em dash---like this---and an ellipsis\ldots{}
+Accents: na\"ive, caf\'e, G\"odel, \c{c}a, \o re, Universit\'{e}, \v{S}koda, stra\ss e. Symbols: \$5, 50\%, A\&B, a\_b, \#1, \{x\}, 20\,000, \S 3, \copyright.
+Already Unicode: naïve, Gödel, → and “quotes”.
+
+\subsection{Contributions}
+Our contributions are:
+\begin{itemize}
+  \item a review of \textit{attention};
+  \item a test, with
+    \begin{enumerate}
+      \item data, and
+      \item scores (see Section~\ref{sec:method}).
+    \end{enumerate}
+  \item code at \url{https://example.org/a_b%20c} and \href{https://example.org}{our page}.
+\end{itemize}
+
+\section{Method}\label{sec:method}
+Attention is computed as in Equation~\eqref{eq:attention}, following Section~\ref{sec:intro}.\footnote{The scale $1/\sqrt{d_k}$ keeps gradients large~\cite{vaswani2017attention}.}
+\begin{equation}\label{eq:attention}
+  \mathrm{Attention}(Q, K, V) = \mathrm{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+\end{equation}
+Inline math such as $E = mc^2$, $\alpha_i \in \mathbb{R}^{n \times m}$ and \(\sum_{i=1}^{n} x_i^2 \leq 1\) stays editable. Also
+\[
+  \hat{y} = \arg\max_y \prod_{t=1}^{T} p(y_t \mid y_{<t}, x), \qquad
+  A = \begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}
+\]
+and aligned:
+\begin{align}
+  a &= b + c \label{eq:first} \\
+  d &= \int_0^1 f(x)\,dx \label{eq:second}
+\end{align}
+Equation~\ref{eq:second} is the second row. This one uses an unknown command: $x \mysterysymbol y$.
+
+\paragraph{Score.} We report \bleu{} for the pair \pair{English}{German}.
+
+\section{Results}
+Table~\ref{tab:results} and Figure~\ref{fig:bars} show the results. Figure~\ref{fig:missing} is absent, and \ref{sec:nowhere} is undefined.
+
+\begin{table}[ht]
+  \centering
+  \caption{BLEU on WMT 2014~\cite{vaswani2017attention}.}
+  \label{tab:results}
+  \begin{tabular}{l|cr}
+    \toprule
+    Model & EN--DE & EN--FR \\
+    \midrule
+    Transformer (base) & 27.3 & 38.1 \\
+    \textbf{Transformer (big)} & $28.4$ & 41.8 \\
+    \multicolumn{2}{l}{Two columns wide} & 1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.6\linewidth]{figures/bars.png}
+  \caption{Scores as bars, with $n = 2$ models.}
+  \label{fig:bars}
+\end{figure}
+
+\begin{figure}
+  \includegraphics{figures/architecture.pdf}
+  \caption{A PDF figure.}\label{fig:missing}
+\end{figure}
+
+\begin{tikzpicture}
+  \draw (0,0) -- (1,1);
+\end{tikzpicture}
+
+\begin{verbatim}
+for x in range(10):  % not a comment
+    print(x)
+\end{verbatim}
+
+\begin{quote}
+Literate programming treats a program as literature.
+\end{quote}
+
+\begin{theorem}
+Every even number is a number, \somethingunknown{with text inside}.
+\end{theorem}
+\begin{remark}
+An environment that is not declared.
+\end{remark}
+
+\section*{Acknowledgements}
+Thanks to everyone.
+Second line\\of the same paragraph.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

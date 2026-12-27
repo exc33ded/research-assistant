@@ -1,0 +1,13 @@
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# build output
+node_modules/
+out/
+dist/
+test-results/

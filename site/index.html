@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Assistant: you are the writer</title>
+<meta name="description" content="A writing app for research papers. The AI finds sources and asks questions. It never writes for you.">
+<meta name="theme-color" content="#123a30">
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="fonts/pagella-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="scroll.js" defer></script>
+<noscript><style>.track { display: none } .hidden { position: static; width: auto; height: auto; max-width: 40rem; clip-path: none; padding: 6rem clamp(1.25rem, 5vw, 5rem) } .hidden h2 { margin-top: 1.5em }</style></noscript>
+</head>
+<body id="top">
+<header>
+  <a class="name" href="#top">Research Assistant</a>
+  <!-- Empty on purpose: it leads back to this page until there is something to download. See plot.md. -->
+  <a class="download" href="#top">Download</a>
+</header>
+<main>
+  <!-- For screen readers, and in place of the typed words. -->
+  <div class="hidden">
+    <h1>You are the writer. The researcher. The editor. The boss.</h1>
+    <p>A writing app for research papers. The AI finds sources and asks questions. It never writes for you.</p>
+    <h2>Every word is yours.</h2>
+    <p>Write as in any document. The app takes care of the LaTeX behind it.</p>
+    <h2>Your sources fall into place.</h2>
+    <p>Add your PDFs. The app looks papers up in OpenAlex, arXiv and Semantic Scholar, and cites them where they belong.</p>
+    <h2>AI asks. You decide.</h2>
+    <p>A question mark where a source is missing. An exclamation mark where a reader may get lost. Your sentences stay as you wrote them.</p>
+    <h2>Bring your own AI.</h2>
+    <p>Ollama on your computer, your own API key, or Claude Code, Codex or OpenCode.</p>
+    <h2>It was the app all along.</h2>
+    <h2>Take your paper with you.</h2>
+    <p>LaTeX and BibTeX for Overleaf, or a Word document.</p>
+  </div>
+  <div class="track">
+    <div class="stage" aria-hidden="true">
+      <div class="words">
+        <p class="headline"></p>
+        <div class="notes">
+          <p>A writing app for research papers. The AI finds sources and asks questions. It never writes for you.</p>
+          <p>Write as in any document. The app takes care of the LaTeX behind it.</p>
+          <p>Add your PDFs. The app looks papers up and cites them where they belong.</p>
+          <p>A “?” where a source is missing, a “!” where a reader may get lost. Your sentences stay as you wrote them.</p>
+          <p>Run it on your own computer, or use the key or the plan you already have.</p>
+        </div>
+      </div>
+
+      <svg class="lines under"></svg>
+      <div class="files"><p>.tex<span>for Overleaf</span></p><p>.bib<span>your references</span></p><p>.docx<span>for Word</span></p></div>
+      <div class="sheet">
+        <div class="feed">
+          <p class="title" data-fall>An Assistant, Not a Writer</p>
+          <p class="author" data-type="author">Research Assistant</p>
+          <p class="heading" data-drop="intro"><span>1</span>Introduction</p>
+          <p data-type="first">When a tool offers its own sentences, much of a writer’s work turns into judging them<span class="slot cite">[Bhat 2026]</span>. Research Assistant never suggests text. It asks, and the author decides.</p>
+          <p data-type="second">Writers revise more precisely when each comment points to one place in the text<span class="slot cite">[Lou 2025]</span>. So every remark in the app belongs to one sentence. This makes it better.<span class="slot sign unclear">!</span></p>
+          <p class="heading" data-drop="method"><span>2</span>Method</p>
+          <p data-type="third">A sentence can be turned into a vector, so that similar meanings lie close together<span class="slot cite">[Reimers 2019]</span>. The app searches the author’s papers by words and by meaning, and merges the two rankings:</p>
+          <p class="formula" data-drop="formula"><i>s</i> = <span class="frac"><span>1</span><span>60 + <i>r</i><sub>words</sub></span></span> + <span class="frac"><span>1</span><span>60 + <i>r</i><sub>meaning</sub></span></span></p>
+          <p data-type="last">Most researchers check their citations by hand.<span class="slot sign uncited">?</span></p>
+        </div>
+        <p class="ai"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 1.8v2.4M3.5 4.2h9v7h-9zM6.2 7v1.6M9.8 7v1.6M5.5 14h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ai-name">AI reviewer</span></p>
+      </div>
+
+      <svg class="lines over"></svg>
+      <ul class="nodes sources"><li>OpenAlex</li><li>arXiv</li><li>Semantic Scholar</li></ul>
+      <ul class="nodes plugs"><li>Ollama</li><li>Claude Code, Codex, OpenCode</li><li>Your API key</li></ul>
+      <p class="flying"><b>Reactive Writers</b>Bhat et al., 2026</p>
+      <p class="flying"><b>AnchoredAI</b>Lou et al., 2025</p>
+      <p class="flying"><b>Sentence-BERT</b>Reimers and Gurevych, 2019</p>
+      <p class="remark unclear"><b>Unclear</b>It is unclear what “it” refers to.</p>
+      <p class="remark uncited"><b>Needs a source</b>This is a claim about other people. Who found that?</p>
+
+      <div class="app"></div>
+      <svg class="lines waves"></svg>
+      <div class="finale"><p class="big">It was the app all along.</p></div>
+      <div class="finale"><p class="big">Take your paper with you.</p><p>LaTeX and BibTeX for Overleaf, or a Word document.</p><a class="download" href="#top" tabindex="-1">Download</a></div>
+
+      <p class="hint">Scroll to start writing
+        <svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 2.5v11M3.5 9 8 13.5 12.5 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </p>
+    </div>
+  </div>
+</main>
+</body>
+</html>

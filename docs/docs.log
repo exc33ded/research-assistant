@@ -1,0 +1,126 @@
+# docs.log: one entry per sync, newest at the bottom. The last "==" line is the sync point.
+
+== 2026-12-25 no-git  commits: first run (the project is not a git repository yet, so there is no commit to compare from)
+created  architecture.md                     how the parts fit together
+created  non-technical/using-the-app.md      what the app does and how to use it
+created  technical/frontend/workspace.md     project screen, saving, adding papers
+created  technical/frontend/editor.md        LaTeX editor, citation labels, @ picker
+created  technical/frontend/pdf.md           reading, searching and showing PDFs
+created  technical/backend/storage.md        project files, references, import
+created  technical/backend/paper-lookup.md   arXiv and Crossref lookup
+created  technical/backend/connections.md    local server and desktop version
+
+== 2026-12-25 no-git  commits: stage 2, automatic citations (still no git repository)
+created  technical/backend/ai.md             requests, limits, checking quotes, settings
+created  technical/backend/search.md         search by words and by meaning; moved out of frontend/pdf.md
+created  technical/frontend/review.md        which sentences are checked and what is shown
+updated  architecture.md                     AI service and search are new parts
+updated  non-technical/using-the-app.md      how to turn on checks and read the marks
+updated  technical/frontend/editor.md        citation cards show page and quote
+updated  technical/frontend/pdf.md           search moved to the backend
+updated  technical/frontend/workspace.md     papers are indexed when added
+updated  technical/backend/storage.md        two new files in .assistant
+
+== 2026-12-26 no-git  commits: stage 3, grammar, Analyze and Word export (still no git repository)
+created  technical/backend/word.md           Word export and its citations
+created  technical/frontend/grammar.md       spelling and grammar with Harper
+updated  architecture.md                     Word export and grammar are new parts; citations wait
+updated  non-technical/using-the-app.md      spelling, Analyze, Word export, when citations appear, undo
+updated  technical/frontend/review.md        order of checks, waiting citations, undo, Analyze, speed
+updated  technical/backend/ai.md             Analyze, one sentence a request, own work is never cited to others
+updated  technical/backend/connections.md    npm start serves a build, npm run dev the source
+updated  technical/backend/storage.md        export never overwrites
+
+== 2026-12-26 no-git  commits: Text view, writing without seeing LaTeX (still no git repository)
+created  technical/frontend/text-view.md     how the draft is shown and kept valid
+updated  architecture.md                     the draft has two views
+updated  non-technical/using-the-app.md      writing, formulas, switching views
+updated  technical/frontend/editor.md        two views in one editor; labels at the cursor
+updated  technical/frontend/workspace.md     the chosen view is remembered
+updated  technical/frontend/grammar.md       small letters in list items are not marked
+updated  technical/backend/word.md           accents and symbols moved to src/shared/latexText.ts
+
+== 2026-12-26 no-git  commits: settings, look, complete editor and tour (still no git repository)
+created  technical/frontend/look.md          colors, focus mode, settings window, tour, and the reasons
+created  technical/frontend/inserting.md     images, tables, references and formulas; formulas moved out of text-view.md
+updated  technical/frontend/text-view.md     lists, alignment, typing above hidden LaTeX
+updated  technical/frontend/workspace.md     outline, and where the look is described
+updated  technical/frontend/grammar.md       captions are checked
+updated  technical/backend/storage.md        images, also in the export for Overleaf
+updated  technical/backend/word.md           kinds of lists, alignment, page breaks, table of contents
+updated  architecture.md                     links to the two new docs
+updated  non-technical/using-the-app.md      settings, look, everything in the bar and the Insert menu, tour
+
+== 2026-12-26 no-git  commits: pasting with format, tables that fit, images, paper lookup, encrypted keys (still no git repository)
+created  technical/frontend/pasting.md       what is kept from Word, Excel and web pages
+updated  architecture.md                     papers the draft names are looked up, also in OpenAlex and Semantic Scholar
+updated  non-technical/using-the-app.md      pasting, dropped PDFs, wide tables, named papers
+updated  technical/frontend/text-view.md     pasted text keeps its format
+updated  technical/frontend/inserting.md     table lines and widths, packages, upright photos, refused files
+updated  technical/frontend/review.md        named papers
+updated  technical/frontend/look.md          third part of the settings
+updated  technical/backend/paper-lookup.md   finding a paper by its title, and the databases
+updated  technical/backend/ai.md             the desktop version encrypts the key; how a named paper gets its title
+updated  technical/backend/connections.md    desktop version: tested on Windows only, encrypted keys
+updated  technical/backend/storage.md        references without a PDF
+updated  technical/backend/word.md           small letters in tables with many columns
+
+== 2026-12-26 no-git  commits: card closes when the PDF opens, titles without the name before the colon, button bar on one row at 1280 px (still no git repository)
+updated  technical/backend/paper-lookup.md   a title may leave out what comes before the colon
+updated  technical/frontend/editor.md        when the hover card closes
+
+== 2026-12-27 3f18a70  not committed yet: Claude Code, Codex and OpenCode instead of a key
+created  technical/backend/ai-programs.md    how the programs are started, what they may do, and measurements
+updated  technical/backend/ai.md             choice of service, answers closed once too often
+updated  technical/frontend/look.md          choice of service in the settings
+updated  architecture.md                     the programs, in the diagram and the parts
+updated  non-technical/using-the-app.md      setting up without a key
+
+== 2026-12-27 c174d45  any AI service with its own key, live lists of models and thinking levels, CLI and API key as two halves of the settings, switching while writing
+created  technical/backend/ai-services.md    addresses, keys, lists of models, levels, what was tested
+updated  technical/backend/ai-programs.md    how the programs say what they offer, and how long that takes
+updated  technical/backend/ai.md             one saved choice for each service, clearer failures; keys moved to ai-services.md
+updated  technical/frontend/look.md          the two halves of the AI settings
+updated  technical/frontend/review.md        changing the AI in the panel, Paused
+updated  technical/frontend/workspace.md     the last save is finished after the page is closed
+updated  architecture.md                     other services, the public list of models
+updated  non-technical/using-the-app.md      setting up on either side, thinking, switching
+
+== 2026-12-27 d98e4ff  signs with cards instead of lines, a list of all marks, the project in the address, a small side bar, the tour in the settings, a start without warnings
+updated  technical/frontend/review.md        signs and cards, and why they are not the library's hover cards
+updated  technical/frontend/workspace.md     address of a project, side bar
+updated  technical/frontend/editor.md        look of a missing citation
+updated  non-technical/using-the-app.md      signs, address, side bar, where the tour is
+
+== 2026-12-27 2cb05cd  references without a PDF by author and year, a source is asked for once
+updated  technical/frontend/review.md        citing once, works that are only in references.bib
+updated  technical/frontend/editor.md        labels of references without a PDF
+updated  technical/backend/ai.md             continues and again, and how well the free model answers them
+updated  technical/backend/storage.md        referenceOf
+updated  technical/backend/paper-lookup.md   what addWork returns
+updated  non-technical/using-the-app.md      labels, In your references, when a ? comes back
+
+== 2026-12-27 f9c819f  the small side bar keeps its buttons as icons with a word
+updated  technical/frontend/workspace.md     the small side bar
+updated  non-technical/using-the-app.md      what the small side bar shows
+
+== 2026-12-27 7ab7836  references by origin, and which are cited
+updated  technical/backend/storage.md        origins.json
+updated  technical/frontend/workspace.md     the list of references
+updated  technical/frontend/editor.md        the References part of the draft
+updated  non-technical/using-the-app.md      where references came from
+updated  FUTURE_WORK.md                      import format, citing references with @; the list of references is built
+
+== 2026-12-27 046072d  Ollama as a service of its own
+updated  technical/backend/ai-services.md    Ollama, needsKey, what was tested
+updated  technical/frontend/look.md          the field for the name of a model
+updated  non-technical/using-the-app.md      choosing Ollama
+
+== 2026-12-27 ab19cf0  the first two scenes of the website
+no docs changed: plot.md describes the website
+
+== 2026-12-27 e5c2e29  the finished website, and fixes after two reviews
+no docs changed: plot.md describes the website
+
+== 2026-12-27 62d9eb9  the website shakes when parts join, and is published from the project
+no docs changed: plot.md describes the website and the upload

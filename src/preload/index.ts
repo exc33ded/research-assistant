@@ -1,0 +1,57 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { Api } from '../shared/types'
+
+const methods: (keyof Api)[] = [
+  'recentProjects',
+  'createProject',
+  'openProject',
+  'saveTex',
+  'keepCopy',
+  'addPdfs',
+  'readPdf',
+  'addImage',
+  'readImage',
+  'identify',
+  'findWork',
+  'addWork',
+  'lookupStatus',
+  'saveLookup',
+  'savePaper',
+  'removePaper',
+  'indexPapers',
+  'saveReview',
+  'aiStatus',
+  'saveAiSettings',
+  'saveAiKey',
+  'aiAccount',
+  'testAi',
+  'aiModels',
+  'aiProgram',
+  'checkSentences',
+  'analyzeDraft',
+  'importDraft',
+  'exportDraft'
+]
+
+let beforeClose: (() => Promise<void>) | undefined
+
+ipcRenderer.on('before-close', async () => {
+  try {
+    await beforeClose?.()
+    ipcRenderer.send('ready-to-close', true)
+  } catch {
+    ipcRenderer.send('ready-to-close', false)
+  }
+})
+
+contextBridge.exposeInMainWorld('api', {
+  ...Object.fromEntries(
+    methods.map((method) => [method, (...args: unknown[]) => ipcRenderer.invoke(method, ...args)])
+  ),
+  onBeforeClose(callback: () => Promise<void>) {
+    beforeClose = callback
+    return () => {
+      if (beforeClose === callback) beforeClose = undefined
+    }
+  }
+})
