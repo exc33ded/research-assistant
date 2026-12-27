@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Assistant: the demo</title>
+<meta name="description" content="A short video: add your PDFs, write, and see how the app cites and asks.">
+<meta name="theme-color" content="#431722">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<style>
+main { min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 1.25rem; padding: 5.5rem clamp(1.25rem, 5vw, 5rem) 2rem; }
+h1 { font-size: clamp(1.75rem, 4vw, 2.75rem); line-height: 1.1; letter-spacing: -.02em; text-align: center; }
+video { width: min(100%, calc((100svh - 15rem) * 16 / 9)); min-width: min(100%, 20rem); aspect-ratio: 16 / 9; border-radius: 10px; background: var(--desk-lit); box-shadow: 0 30px 70px -20px #000a; }
+main p { color: var(--on-desk-soft); text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <a class="name" href="./">Research Assistant</a>
+  <a class="download" href="https://github.com/exc33ded/research-assistant/releases/latest">Download</a>
+</header>
+<main>
+  <h1>See how it works, in two and a half minutes</h1>
+  <video src="demo.mp4" poster="demo.webp" controls playsinline preload="metadata">
+    <track kind="captions" src="demo.vtt" srclang="en" label="English">
+  </video>
+  <p>The voice is synthetic. The paper in the demo is made up, and waiting times are cut.</p>
+</main>
+</body>
+</html>

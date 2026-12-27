@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 const url = pathToFileURL('site/index.html').href
 /** 0 is the start and 1 the end. */
-const scroll = (page: Page, to: number) => page.evaluate((to) => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * to), to)
+const scroll = (page: Page, to: number) => page.evaluate((to) => scrollTo(0, (document.querySelector<HTMLElement>('.track')!.offsetHeight - innerHeight) * to), to)
 
 test('the website writes the paper on the way down and takes it back on the way up', async ({ page }) => {
   const errors: string[] = []
@@ -94,4 +94,20 @@ test('the AI knocks the paper once, by the clock and not by the scroll', async (
   await scroll(page, 8.7 / 16.8)
   await page.waitForTimeout(800)
   expect(await page.evaluate(() => (window as unknown as { knocked?: boolean }).knocked ?? false)).toBe(false)
+})
+
+test('the demo page plays the video with its subtitles', async ({ page }) => {
+  // The browser blocks subtitles of a file opened directly, so the page is served here.
+  await page.route('http://site.test/**', (route) => route.fulfill({ path: 'site' + new URL(route.request().url()).pathname }))
+  await page.goto('http://site.test/index.html')
+  await expect(page.locator('footer').getByRole('link', { name: 'My portfolio' })).toHaveAttribute('href', 'https://mohd-sarim.me/')
+  await page.getByRole('link', { name: 'Watch the demo' }).click()
+  const video = page.locator('video')
+  const state = () => video.evaluate(async (v: HTMLVideoElement) => {
+    v.textTracks[0].mode = 'showing'
+    v.muted = true
+    await v.play()
+    return [v.currentTime > 0.2, v.duration > 140, (v.textTracks[0].cues?.length ?? 0) > 40]
+  })
+  await expect.poll(state).toEqual([true, true, true])
 })

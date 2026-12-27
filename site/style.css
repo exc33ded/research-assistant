@@ -30,8 +30,15 @@ header {
   display: flex; justify-content: space-between; align-items: center;
   padding: 1.25rem clamp(1.25rem, 5vw, 5rem);
 }
-header a { color: inherit; text-decoration: none; }
+/* It leaves together with the last scene, before the part about the maker. */
+.story { display: grid; grid-template-columns: minmax(0, 1fr); }
+.story > * { grid-area: 1 / 1; }
+.story > header { position: sticky; top: 0; align-self: start; height: 100vh; height: 100svh; align-items: baseline; pointer-events: none; }
+.story > header > * { pointer-events: auto; }
+header a { white-space: nowrap; color: inherit; text-decoration: none; }
 header .download { box-shadow: 0 2px 12px #0004; }
+header nav { display: flex; align-items: center; gap: clamp(.75rem, 2vw, 1.5rem); }
+header nav > :not(.download):hover { color: var(--rose); }
 .name { font-weight: 700; font-size: 1.125rem; }
 .download { padding: .5rem 1.1rem; border-radius: 6px; background: var(--on-desk); color: var(--accent); font-weight: 700; transition: background-color .2s; }
 .download:hover { background: var(--rose); color: #2b0e14; }
@@ -139,6 +146,13 @@ header .download { box-shadow: 0 2px 12px #0004; }
   .files p { width: 6rem; height: 7.5rem; padding: .8rem .7rem; font-size: 1.25rem; }
 }
 
+footer { padding: clamp(4rem, 12vh, 8rem) clamp(1.25rem, 5vw, 5rem); background: var(--accent); }
+footer h2 { font-size: clamp(2rem, 4.6vw, 4rem); line-height: 1.1; letter-spacing: -.02em; }
+footer p { max-width: 38rem; margin-top: 1rem; font-size: 1.1875rem; }
+footer .links { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin-top: 2rem; font-weight: 700; }
+footer a { color: inherit; text-underline-offset: .25em; }
+footer a:hover { color: var(--rose); }
+
 /* A phone on its side, or a page that is zoomed in a lot. */
 @media (max-height: 500px) and (orientation: landscape) {
   .words { padding: 2rem 0 20vh; }
@@ -158,6 +172,7 @@ header .download { box-shadow: 0 2px 12px #0004; }
 /* The same condition is in scroll.js. */
 @media (max-width: 1024px) and (orientation: portrait) {
   .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 2rem; }
+  .code, .more { display: none; }  /* It is also at the end of the page. */
   .words { padding: 5.5rem 0 0; }
   .headline { font-size: clamp(2.5rem, 13vw, 4rem); }
   .notes { margin-top: 1rem; }
