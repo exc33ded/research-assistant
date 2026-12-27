@@ -8,7 +8,7 @@ import * as ai from '../main/ai.ts'
 import { programStatus } from '../main/cli.ts'
 import * as lookup from '../main/lookup.ts'
 import * as project from '../main/project.ts'
-import { indexPapers } from '../main/search.ts'
+import { indexPaper, papersToIndex } from '../main/search.ts'
 import { apiModels } from '../main/services.ts'
 import { isProgram } from '../shared/services.ts'
 
@@ -86,7 +86,9 @@ const methods: Record<string, (...args: unknown[]) => Promise<unknown>> = {
     const target = projectDir(dir)
     await project.removePaper(target, text(paperId), (file) => moveToRemoved(target, file))
   },
-  indexPapers: (dir) => indexPapers(projectDir(dir)),
+  removeReference: (dir, key) => project.removeReference(projectDir(dir), text(key)),
+  papersToIndex: (dir) => papersToIndex(projectDir(dir)),
+  indexPaper: (dir, paperId) => indexPaper(projectDir(dir), text(paperId)),
   async saveReview(dir, review) {
     if (!project.isReview(review)) throw new Error('The review is not valid.')
     await project.saveReview(projectDir(dir), review)

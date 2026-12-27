@@ -18,6 +18,12 @@ export const libraryReferences = Facet.define<readonly Reference[], readonly Ref
   combine: (values) => values[0] ?? NO_REFERENCES,
 })
 
+/** Papers that were deleted from the project, by cite key, so that a citation can say what is gone. */
+export type Deleted = Record<string, { name: string; title: string }>
+
+const NONE: Deleted = {}
+export const libraryDeleted = Facet.define<Deleted, Deleted>({ combine: (values) => values.at(-1) ?? NONE })
+
 /** In the Text view, a citation stays a label when the cursor is beside it. */
 export const hidesLatex = Facet.define<boolean, boolean>({ combine: (values) => values.includes(true) })
 
@@ -46,6 +52,7 @@ interface CitedKey {
   key: string
   paper: Paper | undefined
   reference: Reference | undefined
+  deleted: Deleted[string] | undefined
 }
 
 function surname(author: string): string {
@@ -66,6 +73,8 @@ function element(tag: string, className: string, text = ''): HTMLElement {
   return node
 }
 
+export const missingName = (key: string, deleted?: Deleted[string]) => (deleted ? `${deleted.name}, deleted` : `not found: ${key}`)
+
 class CitationLabel extends WidgetType {
   constructor(
     readonly cited: CitedKey[],
@@ -83,17 +92,18 @@ class CitationLabel extends WidgetType {
         (cited, i) =>
           cited.key === other.cited[i].key &&
           cited.paper === other.cited[i].paper &&
-          cited.reference === other.cited[i].reference,
+          cited.reference === other.cited[i].reference &&
+          cited.deleted === other.cited[i].deleted,
       )
     )
   }
 
   toDOM(view: EditorView) {
     const label = element('span', 'cite-label', this.tied ? '\u00a0[' : '[')
-    this.cited.forEach(({ key, paper, reference }, i) => {
+    this.cited.forEach(({ key, paper, reference, deleted }, i) => {
       if (i) label.append('; ')
       const state = !paper ? (reference ? '' : ' cite-missing') : paper.status !== 'confirmed' ? ' cite-unconfirmed' : ''
-      const name = !paper ? (reference?.name ?? `missing: ${key}`) : shortName(paper) + (state ? ' (unconfirmed)' : '')
+      const name = !paper ? (reference?.name ?? missingName(key, deleted)) : shortName(paper) + (state ? ' (unconfirmed)' : '')
       const part = element('span', `cite-key${state}`, name)
       part.addEventListener('mousedown', (event) => {
         if (event.button !== 0) return
@@ -112,7 +122,7 @@ class CitationLabel extends WidgetType {
 
 const openPage = ({ url }: Reference) => void window.open(url, '_blank', 'noreferrer')
 
-function paperCard({ key, paper, reference }: CitedKey, source?: Source): HTMLElement {
+function paperCard({ key, paper, reference, deleted }: CitedKey, source?: Source): HTMLElement {
   const card = element('div', 'cite-card-paper')
   if (!paper && reference) {
     card.append(
@@ -123,7 +133,14 @@ function paperCard({ key, paper, reference }: CitedKey, source?: Source): HTMLEl
     return card
   }
   if (!paper) {
-    card.append(element('div', 'cite-card-warning', `No paper in this project has the key “${key}”.`))
+    if (deleted) card.append(element('div', 'cite-card-title', deleted.title))
+    card.append(
+      element(
+        'div',
+        'cite-card-warning',
+        `${deleted ? 'You deleted this paper from the project.' : `This citation points to “${key}”, but no paper in this project has that name.`} Add the paper again, or delete this citation.`,
+      ),
+    )
     return card
   }
   card.append(element('div', 'cite-card-title', paper.title || paper.file))
@@ -143,6 +160,7 @@ export function citationLabels(open: OpenPaper): Extension {
       key,
       paper: state.facet(libraryPapers).find((p) => p.citeKey === key),
       reference: state.facet(libraryReferences).find((r) => r.key === key),
+      deleted: state.facet(libraryDeleted)[key],
     }))
 
   function scan(state: EditorState): LabelledCitation[] {
@@ -171,7 +189,7 @@ export function citationLabels(open: OpenPaper): Extension {
       return { citations, labels: decorate(state, citations) }
     },
     update(value, tr) {
-      const papersChanged = [libraryPapers, libraryReferences, hidesLatex].some((facet: Facet<any, unknown>) => tr.startState.facet(facet) !== tr.state.facet(facet))
+      const papersChanged = [libraryPapers, libraryReferences, libraryDeleted, hidesLatex].some((facet: Facet<any, unknown>) => tr.startState.facet(facet) !== tr.state.facet(facet))
       const released = tr.effects.some((effect) => effect.is(mouseReleased))
       // Swapping a label for longer LaTeX while the mouse is down would move the text under the pointer.
       const selected = tr.selection && !tr.isUserEvent('select.pointer')

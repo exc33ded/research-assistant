@@ -3,10 +3,13 @@ import { parseBib } from '../../shared/bibtex'
 import type { Paper } from '../../shared/types'
 import { errorText } from './errors'
 import { inBrowser } from './platform'
+import { citedWarning } from './References'
 
 interface Props {
   paper: Paper
   citedTimes: number
+  /** Asks at once whether to delete it. */
+  deleting: boolean
   onSave(paper: Paper): Promise<void>
   onRemove(paper: Paper): Promise<void>
   onOpenPdf(paper: Paper): void
@@ -15,10 +18,10 @@ interface Props {
   onClose(): void
 }
 
-export function PaperDialog({ paper, citedTimes, onSave, onRemove, onOpenPdf, onLookUp, onClose }: Props) {
+export function PaperDialog({ paper, citedTimes, deleting, onSave, onRemove, onOpenPdf, onLookUp, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [bibtex, setBibtex] = useState(paper.bibtex)
-  const [removing, setRemoving] = useState(false)
+  const [removing, setRemoving] = useState(deleting)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -57,7 +60,7 @@ export function PaperDialog({ paper, citedTimes, onSave, onRemove, onOpenPdf, on
   return (
     <dialog ref={dialog} onClose={onClose} aria-labelledby="paper-dialog-title">
       <h2 id="paper-dialog-title">
-        {paper.status === 'needs-confirmation' ? 'Is this the right paper?' : 'Paper details'}
+        {deleting ? 'Delete this paper from the project?' : paper.status === 'needs-confirmation' ? 'Is this the right paper?' : 'Paper details'}
       </h2>
       <div className="section-head">
         <span className="muted">{paper.file}</span>
@@ -71,31 +74,36 @@ export function PaperDialog({ paper, citedTimes, onSave, onRemove, onOpenPdf, on
         </button>
       </div>
 
-      {paper.status === 'needs-confirmation' && (
+      {deleting && <strong>{paper.title}</strong>}
+      {!deleting && paper.status === 'needs-confirmation' && (
         <p>
           The closest match was <strong>{paper.title}</strong>
           {paper.authors.length > 0 && <> by {paper.authors.join(', ')}</>}
           {paper.year && <> ({paper.year})</>}. It may not be the PDF you added, so please check it.
         </p>
       )}
-      {paper.status === 'unidentified' && (
+      {!deleting && paper.status === 'unidentified' && (
         <p>This paper has no details yet. Look it up again, or paste its BibTeX, for example from Google Scholar.</p>
       )}
-      {paper.status === 'unidentified' && paper.pageCount > 0 && (
+      {!deleting && paper.status === 'unidentified' && paper.pageCount > 0 && (
         <div className="actions">
           <button disabled={busy} onClick={() => run(() => onLookUp(paper))}>
             {busy ? 'Working…' : 'Look it up again'}
           </button>
         </div>
       )}
-      {paper.citeKey && (
+      {!deleting && paper.citeKey && (
         <p>
           Cite key: <code>{paper.citeKey}</code>
         </p>
       )}
 
-      <label htmlFor="bibtex">BibTeX</label>
-      <textarea id="bibtex" rows={11} spellCheck={false} value={bibtex} onChange={(e) => setBibtex(e.target.value)} />
+      {!deleting && (
+        <>
+          <label htmlFor="bibtex">BibTeX</label>
+          <textarea id="bibtex" rows={11} spellCheck={false} value={bibtex} onChange={(e) => setBibtex(e.target.value)} />
+        </>
+      )}
 
       {error && (
         <p className="error" role="alert">
@@ -106,14 +114,12 @@ export function PaperDialog({ paper, citedTimes, onSave, onRemove, onOpenPdf, on
       {removing ? (
         <div className="confirm" role="alert">
           <p>
-            {inBrowser
-              ? 'Remove this paper? Its PDF is kept in the project’s .assistant/removed folder.'
-              : 'Move this PDF to the recycle bin?'}
-            {citedTimes > 0 &&
-              ` Your draft cites it ${citedTimes === 1 ? 'once' : `${citedTimes} times`}, and those citations will stop working.`}
+            {!deleting && 'Delete this paper from the project? '}Only the project’s own copy of the PDF goes, to{' '}
+            {inBrowser ? 'the project’s .assistant/removed folder' : 'the recycle bin'}. The file you added stays where it is.
+            {' ' + citedWarning(citedTimes)}
           </p>
           <div className="actions">
-            <button autoFocus onClick={() => setRemoving(false)}>
+            <button autoFocus onClick={() => (deleting ? dialog.current?.close() : setRemoving(false))}>
               Keep it
             </button>
             <button
@@ -126,14 +132,14 @@ export function PaperDialog({ paper, citedTimes, onSave, onRemove, onOpenPdf, on
                 })
               }
             >
-              Remove paper
+              Delete paper
             </button>
           </div>
         </div>
       ) : (
         <div className="actions">
           <button className="danger-text" onClick={() => setRemoving(true)}>
-            Remove…
+            Delete…
           </button>
           <span className="spacer" />
           <button onClick={() => dialog.current?.close()}>Cancel</button>

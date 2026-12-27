@@ -16,7 +16,7 @@ import { LinkDialog } from '../LinkDialog'
 import type { Preferences } from '../preferences'
 import { ReferenceDialog } from '../ReferenceDialog'
 import { TableDialog } from '../TableDialog'
-import { citationLabels, libraryPapers, libraryReferences } from './citations'
+import { citationLabels, type Deleted, libraryDeleted, libraryPapers, libraryReferences } from './citations'
 import { citationPicker } from './completion'
 import { focusMode } from './focus'
 import { type English, languageMarks, spelling } from './grammar'
@@ -39,7 +39,7 @@ const papersSlot = new Compartment()
 const spellingSlot = new Compartment()
 const viewSlot = new Compartment()
 const focusSlot = new Compartment()
-const library = (papers: Paper[], references: Reference[]) => [libraryPapers.of(papers), libraryReferences.of(references)]
+const library = (papers: Paper[], references: Reference[], deleted: Deleted) => [libraryPapers.of(papers), libraryReferences.of(references), libraryDeleted.of(deleted)]
 
 const appearance = [
   EditorView.lineWrapping,
@@ -62,6 +62,7 @@ export function Editor(props: {
   initialText: string
   papers: Paper[]
   references: Reference[]
+  deleted: Deleted
   /** Shows the LaTeX itself. */
   latex: boolean
   onShowLatex(): void
@@ -80,7 +81,7 @@ export function Editor(props: {
   /** Gives the reviewer of the shown draft. */
   onReady(reviewer: Reviewer): void
 }) {
-  const { projectDir, initialText, papers, references, english, latex, focus, preferences } = props
+  const { projectDir, initialText, papers, references, deleted, english, latex, focus, preferences } = props
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView>(null)
   const changed = useEffectEvent((text: string) => props.onChange(text))
@@ -127,7 +128,7 @@ export function Editor(props: {
       },
       doc: initialText,
       extensions: [
-        papersSlot.of(library(papers, references)),
+        papersSlot.of(library(papers, references, deleted)),
         citationLabels((paper, source) => openPaper(paper, source)),
         spellingSlot.of(spelling.of(english)),
         languageMarks,
@@ -182,9 +183,9 @@ export function Editor(props: {
   }, [projectDir])
 
   useEffect(() => {
-    editor.current!.dispatch({ effects: papersSlot.reconfigure(library(papers, references)) })
+    editor.current!.dispatch({ effects: papersSlot.reconfigure(library(papers, references, deleted)) })
     reviewer.current!.setPapers(papers, references)
-  }, [papers, references, projectDir])
+  }, [papers, references, deleted, projectDir])
 
   useEffect(() => {
     editor.current!.dispatch({ effects: spellingSlot.reconfigure(spelling.of(english)) })

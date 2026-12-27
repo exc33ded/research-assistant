@@ -443,6 +443,18 @@ export function loadPassages(dir: string): Promise<Passage[]> {
 
 // ---- Import and export ----
 
+/** Removes a work without a PDF from references.bib, keeping the old file in .assistant/backups. */
+export function removeReference(dir: string, key: string): Promise<void> {
+  return inOrder(dir, async () => {
+    const bib = (await readText(bibFile(dir))) ?? ''
+    if ((await readLibrary(dir)).some(({ citeKey }) => citeKey === key)) throw new Error('This reference belongs to one of your PDFs.')
+    const next = mergeBib(bib, [], [key])
+    if (next === bib) return
+    await writeSafely(path.join(dir, '.assistant', 'backups', `references-${timestamp()}.bib`), bib)
+    await writeSafely(bibFile(dir), next)
+  })
+}
+
 /** Replaces the draft, keeping the old one in .assistant/backups, and merges the BibTeX. */
 export function importDraft(dir: string, draft: { tex: string; bibs?: { name: string; text: string }[] }): Promise<ImportedDraft> {
   return inOrder(dir, async () => {

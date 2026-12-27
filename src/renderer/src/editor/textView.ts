@@ -5,7 +5,7 @@ import {
 import { isolateHistory, redoDepth, undoDepth } from '@codemirror/commands'
 import { SearchQuery, setSearchQuery } from '@codemirror/search'
 import { Decoration, type DecorationSet, EditorView, keymap, WidgetType } from '@codemirror/view'
-import { citedTimes, hidesLatex, libraryPapers, libraryReferences, originOf, shortName } from './citations'
+import { citedTimes, hidesLatex, libraryDeleted, libraryPapers, libraryReferences, missingName, originOf, shortName } from './citations'
 import { address, addressLatex, escapeText, graphicFolders } from '../../../shared/latexText'
 import { LABELS, readSettings, withLabel, withResume } from '../../../shared/lists'
 import {
@@ -130,7 +130,8 @@ function citedWorks(state: EditorState, { citations }: Layout): CitedWork[] {
   return [...citedTimes(citations).keys()].map((key) => {
     const paper = papers.get(key)
     const work = paper ?? references.get(key)
-    if (!work) return { name: `missing: ${key}`, about: '', origin: 'Not in your references' }
+    const deleted = state.facet(libraryDeleted)[key]
+    if (!work) return { name: missingName(key, deleted), about: '', origin: deleted ? `${deleted.title}. Not in this project any more` : 'Not in your references' }
     return {
       name: paper ? shortName(paper) : references.get(key)!.name,
       about: [namesOf(work.authors), work.title, work.year].filter(Boolean).join('. '),
@@ -320,7 +321,7 @@ function read(state: EditorState) {
 const shownDraft = StateField.define({
   create: read,
   update(value, tr) {
-    const isKnown = [libraryPapers, libraryReferences].every((facet: Facet<any, unknown>) => tr.startState.facet(facet) === tr.state.facet(facet))
+    const isKnown = [libraryPapers, libraryReferences, libraryDeleted].every((facet: Facet<any, unknown>) => tr.startState.facet(facet) === tr.state.facet(facet))
     return !tr.docChanged && isKnown ? value : read(tr.state)
   },
   // Directly from a field, since a hidden part may be longer than a line.

@@ -1,21 +1,23 @@
 import { type DragEvent, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import type { AiStatus, ExportFormat, Paper, PdfFile, Project, Source } from '../../shared/types'
+import type { AiStatus, ExportFormat, Paper, PdfFile, Project, Reference, Source } from '../../shared/types'
 import { ReviewPanel } from './ReviewPanel'
 import { ENGLISH, type English } from './editor/grammar'
 import type { Reviewer, ReviewerState } from './editor/reviewer'
 import { headingsOf } from './editor/layout'
-import { citedTimes } from './editor/citations'
+import { citedTimes, type Deleted, shortName } from './editor/citations'
 import { findCitations } from './editor/latex'
 import { Editor } from './editor/Editor'
 import { folderInAddress, folderOf, putInAddress } from './address'
 import { errorText } from './errors'
 import { Icon } from './Icon'
 import { Legend } from './Legend'
+import { Dialog } from './Dialog'
+import { FindOnline } from './FindOnline'
 import { PaperDialog } from './PaperDialog'
 import { extractPdf } from './pdf/extract'
 import { PdfViewer } from './pdf/PdfViewer'
 import { type PreferenceProps, ThemeButton } from './preferences'
-import { CitedTimes, References, shortAuthors } from './References'
+import { CitedTimes, citedWarning, isFound, PaperBox, References, shortAuthors } from './References'
 import { Settings, type SettingsPart } from './Settings'
 import { Tour } from './Tour'
 
@@ -55,7 +57,8 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
   const [review, setReview] = useState<ReviewerState>(NO_REVIEW)
   const [english, setEnglish] = useState(readEnglish)
   const [latex, setLatex] = useState(() => localStorage.getItem('view') === 'latex')
-  const [indexing, setIndexing] = useState('')
+  /** The papers that are being prepared for search, and how many of them are ready. */
+  const [indexing, setIndexing] = useState<{ done: number; ids: string[] } | null>(null)
   const reviewer = useRef<Reviewer>(null)
   const [draftVersion, setDraftVersion] = useState(0)
   const [papers, setPapers] = useState(initial.papers)
@@ -67,6 +70,11 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
   const [adding, setAdding] = useState('')
   const [sideHidden, setSideHidden] = useState(() => localStorage.getItem('side-bar') === OFF)
   const [editing, setEditing] = useState<Paper | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [unwanted, setUnwanted] = useState<Reference | null>(null)
+  const [query, setQuery] = useState('')
+  const [finding, setFinding] = useState(false)
+  const [deleted, setDeleted] = useState<Deleted>(() => JSON.parse(localStorage.getItem(`deleted ${initial.dir}`) ?? '{}'))
   const [conflict, setConflict] = useState(false)
   const [viewer, setViewer] = useState<{ paper: Paper; source?: Source; bytes: Uint8Array } | null>(null)
 
@@ -158,16 +166,16 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
   /** Prepares papers for search by meaning, then looks again for sources that were not found before. */
   const preparePapers = useCallback(
     async (added: boolean) => {
-      setIndexing('Preparing papers for search…')
       try {
-        for (let ready = 1, left = await window.api.indexPapers(dir); left; ready++) {
-          setIndexing(`Preparing papers for search: ${ready + 1} of ${ready + left}…`)
-          left = await window.api.indexPapers(dir)
+        const ids = await window.api.papersToIndex(dir)
+        for (const [done, id] of ids.entries()) {
+          setIndexing({ done, ids })
+          await window.api.indexPaper(dir, id)
         }
       } catch (e) {
         setNotice(`Your papers can only be searched by exact words for now: ${errorText(e)}`)
       }
-      setIndexing('')
+      setIndexing(null)
       if (added) reviewer.current?.papersAdded()
     },
     [dir]
@@ -304,13 +312,32 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
     setEditing(next)
   }
 
+  /** Its citations stay in the draft, and then say what is gone. */
+  const remember = (key: string, name: string, title: string) => {
+    if (!key) return
+    const next = { ...deleted, [key]: { name, title } }
+    localStorage.setItem(`deleted ${dir}`, JSON.stringify(next))
+    setDeleted(next)
+  }
+
   const removePaper = async (paper: Paper) => {
     await window.api.removePaper(dir, paper.id)
+    remember(paper.citeKey, shortName(paper), paper.title)
     setPapers((all) => all.filter((p) => p.id !== paper.id))
     // Its entry left references.bib too, even if the user had written it.
     setProject((p) => ({ ...p, references: p.references.filter(({ key }) => key !== paper.citeKey) }))
     if (viewer?.paper.id === paper.id) setViewer(null)
   }
+
+  const addedWork = (added: Reference) =>
+    setProject((p) => (p.references.some(({ key }) => key === added.key) ? p : { ...p, references: [...p.references, added] }))
+
+  const removeReference = ({ key, name, title }: Reference) =>
+    attempt(async () => {
+      await window.api.removeReference(dir, key)
+      remember(key, name, title)
+      setProject((p) => ({ ...p, references: p.references.filter((other) => other.key !== key) }))
+    })
 
   const importDraft = () =>
     attempt(async () => {
@@ -361,36 +388,56 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
 
   // The state above changes while the user types. Without this, the long lists would be drawn again each time.
   const paperList = useMemo(
-    () => (
-      <ul className="papers">
-        {papers.map((paper) => (
-          <li key={paper.id}>
-            <button className="paper" onClick={() => openPaper(paper)} title={paper.file}>
-              <strong>{paper.title}</strong>
-              <span>{[shortAuthors(paper.authors), paper.year].filter(Boolean).join(', ')}</span>
-            </button>
-            {paper.status !== 'confirmed' ? (
+    () => {
+      const found = papers.filter((paper) => isFound(query, paper, paper.citeKey))
+      if (query && found.length === 0) return <p className="muted">No match here.</p>
+      return (
+        <ul className="papers">
+          {found.map((paper) => (
+            <li key={paper.id}>
+              <button className="paper" onClick={() => openPaper(paper)} title={paper.file}>
+                <strong>{paper.title}</strong>
+                <span>{[shortAuthors(paper.authors), paper.year].filter(Boolean).join(', ')}</span>
+              </button>
+              {paper.status !== 'confirmed' ? (
+                <button
+                  className="chip warn"
+                  onClick={() => setEditing(paper)}
+                  aria-label={`${paper.status === 'unidentified' ? 'Add details' : 'Check details'} of ${paper.title}`}
+                >
+                  {paper.status === 'unidentified' ? 'Add details' : 'Check details'}
+                </button>
+              ) : (
+                <button className="chip" onClick={() => setEditing(paper)} aria-label={`Details of ${paper.title}`}>
+                  Details
+                </button>
+              )}
               <button
-                className="chip warn"
-                onClick={() => setEditing(paper)}
-                aria-label={`${paper.status === 'unidentified' ? 'Add details' : 'Check details'} of ${paper.title}`}
+                className="chip danger-text"
+                aria-label={`Delete ${paper.title}`}
+                onClick={() => {
+                  setDeleting(true)
+                  setEditing(paper)
+                }}
               >
-                {paper.status === 'unidentified' ? 'Add details' : 'Check details'}
+                Delete
               </button>
-            ) : (
-              <button className="chip" onClick={() => setEditing(paper)} aria-label={`Details of ${paper.title}`}>
-                Details
-              </button>
-            )}
-            {!paper.searchable && <span className="chip warn">No readable text</span>}
-            {paper.citeKey && <CitedTimes times={cited.get(paper.citeKey)} />}
-          </li>
-        ))}
-      </ul>
-    ),
-    [papers, openPaper, cited]
+              {(indexing?.ids.indexOf(paper.id) ?? -1) >= (indexing?.done ?? 0) && (
+                <span className="chip busy">{indexing!.ids[indexing!.done] === paper.id ? 'Preparing…' : 'Waiting'}</span>
+              )}
+              {!paper.searchable && <span className="chip warn">No readable text</span>}
+              {paper.citeKey && <CitedTimes times={cited.get(paper.citeKey)} />}
+            </li>
+          ))}
+        </ul>
+      )
+    },
+    [papers, openPaper, cited, query, indexing]
   )
-  const referenceList = useMemo(() => <References references={project.references} cited={cited} />, [project.references, cited])
+  const referenceList = useMemo(
+    () => <References references={project.references} cited={cited} query={query} onDelete={setUnwanted} onFind={() => setFinding(true)} />,
+    [project.references, cited, query]
+  )
   const reviewPanel = useMemo(
     () => (
       <ReviewPanel
@@ -480,24 +527,42 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
               </ul>
             </nav>
           )}
-          <div className="section-head" data-tour="papers">
-            <h2>Papers {papers.length > 0 && <span className="muted">{papers.length}</span>}</h2>
-            <button onClick={() => addPdfs()} disabled={!!adding} title="You can also drop PDFs on this window">
-              Add PDFs
-            </button>
+          {papers.length + project.references.length > 0 && (
+            <input
+              type="search"
+              className="paper-search"
+              placeholder="Search your papers"
+              aria-label="Search your papers"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          )}
+          <div data-tour="papers">
+            <PaperBox
+              name="On this computer"
+              count={papers.length}
+              action={
+                <button onClick={() => addPdfs()} disabled={!!adding} title="You can also drop PDFs on this window">
+                  Add PDFs
+                </button>
+              }
+            >
+              {(adding || (indexing && papers.length > 0)) && (
+                <div className="working">
+                  <p role="status">
+                    {adding || `Preparing ${indexing!.done + 1} of ${indexing!.ids.length} for search: ${papers.find(({ id }) => id === indexing!.ids[indexing!.done])?.title ?? ''}`}
+                  </p>
+                  <span className="bar" />
+                  <p className="muted">You can keep writing.</p>
+                </div>
+              )}
+              {papers.length === 0 && !adding ? (
+                <p className="muted">Add the PDFs you want to cite. Then type @ in your draft to pick one.</p>
+              ) : (
+                paperList
+              )}
+            </PaperBox>
           </div>
-          {(adding || (indexing && papers.length > 0)) && (
-            <div className="working">
-              <p role="status">{adding || indexing}</p>
-              <span className="bar" />
-              <p className="muted">You can keep writing.</p>
-            </div>
-          )}
-          {papers.length === 0 && !adding ? (
-            <p className="muted">Add the PDFs you want to cite. Then type @ in your draft to pick one.</p>
-          ) : (
-            paperList
-          )}
           {referenceList}
           <div className="app-actions" data-tour="settings">
             <button onClick={importDraft}>Import draft</button>
@@ -612,13 +677,14 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
           initialText={text.current}
           papers={papers}
           references={project.references}
+          deleted={deleted}
           latex={latex}
           onShowLatex={() => showLatex(true)}
           focus={focus}
           preferences={look.preferences}
           english={english}
           review={project.review}
-          onAddedWork={(added) => setProject((p) => (p.references.some(({ key }) => key === added.key) ? p : { ...p, references: [...p.references, added] }))}
+          onAddedWork={addedWork}
           onReview={setReview}
           onReady={(made) => (reviewer.current = made)}
           onChange={onChange}
@@ -671,16 +737,30 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
         />
       )}
 
+      {finding && <FindOnline dir={dir} onAdded={addedWork} onClose={() => setFinding(false)} />}
+
+      {unwanted && (
+        <Dialog title="Delete this paper from the project?" save="Delete" onSave={() => void removeReference(unwanted)} onClose={() => setUnwanted(null)}>
+          <p>
+            <strong>{unwanted.title}</strong> leaves this project and its <code>references.bib</code>. {citedWarning(cited.get(unwanted.key))}
+          </p>
+        </Dialog>
+      )}
+
       {editing && (
         <PaperDialog
           key={`${editing.id} ${editing.status}`}
           paper={editing}
           citedTimes={citedTimes(findCitations(text.current)).get(editing.citeKey) ?? 0}
+          deleting={deleting}
           onSave={savePaper}
           onOpenPdf={openPaper}
           onLookUp={lookUpAgain}
           onRemove={removePaper}
-          onClose={() => setEditing(null)}
+          onClose={() => {
+            setEditing(null)
+            setDeleting(false)
+          }}
         />
       )}
     </div>

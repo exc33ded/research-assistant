@@ -18,6 +18,15 @@ Each project has its own address, such as `http://127.0.0.1:5180/#/My paper`. So
 
 The button at the top of the side bar makes the bar small, to give your text more room. The small bar keeps an icon with a word for each button. **Open** or **Papers** brings the full bar back, with your papers and headings.
 
+## Your papers
+
+The side bar has two boxes:
+
+- **On this computer:** papers whose PDF you added. Your text can be checked against these.
+- **Found online:** papers without a PDF. Press **Find online** and type the full title of a paper to add one. Papers that the app finds for you while you write are here too.
+
+If you import a draft, the entries of its `.bib` file are in a third box. The search field above the boxes looks through all of them, by title, author, year or cite key.
+
 ## Adding papers
 
 Press **Add PDFs** and choose one or more files, or drop them on the window. The app reads each one and looks it up online. The side bar shows how far it is, and you can keep writing. A paper then shows one of these:
@@ -189,6 +198,10 @@ After a Word export, the app lists what to check, such as a command that Word ha
 
 Two things come from Word itself: its APA style is the 6th edition, not the 7th, and its IEEE style does not print DOIs.
 
-## Removing a paper
+## Deleting a paper
 
-Open **Details** and press **Remove**. The app warns you if your draft cites the paper. Its entry leaves `references.bib`. The browser version keeps the PDF in the project's `.assistant/removed` folder.
+Press **Delete** under the paper in the side bar. The app asks first, and tells you if your draft cites the paper. The paper leaves this project and its `references.bib`.
+
+The PDF that you added stays where it is on your computer. Only the project's own copy goes: to the recycle bin in the Windows app, and to the project's `.assistant/removed` folder in the browser version.
+
+Citations of a deleted paper stay in your draft and are marked, such as "Vaswani 2017, deleted". Add the paper again, or delete the citation.

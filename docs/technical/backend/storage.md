@@ -38,7 +38,7 @@ A paper's id comes from its content, so the same PDF is never added twice. A pap
 
 `.assistant/origins.json` says where each of these references came from: a database online or an imported `.bib` file. It is kept apart from `references.bib`, which is exported. For works added before this was recorded, the review still knows the database. Entries that the user typed have no origin.
 
-If `references.bib` already has an entry with the same title, the paper takes over that entry and its key, so existing citations keep working and the work is not listed twice. Removing the paper then removes that entry.
+If `references.bib` already has an entry with the same title, the paper takes over that entry and its key, so existing citations keep working and the work is not listed twice. Removing the paper then removes that entry. `removeReference` removes an entry without a PDF. As there is no recycle bin for it, the old `references.bib` goes to the backups first.
 
 `mergeBib` rewrites only the entries that belong to papers. `protectTitle` adds braces around names such as BERT, which many BibTeX styles would print in lower case.
 

@@ -17,6 +17,7 @@ import {
   readPdf,
   readRecent,
   removePaper,
+  removeReference,
   savePaper,
   saveReview,
   saveTex
@@ -283,6 +284,15 @@ describe('import and export', () => {
     // It is only shown, so damage must not keep the project from opening.
     await write('{"mine": 1, "old"', '.assistant', 'origins.json')
     expect(await origins()).toEqual(['arXiv', undefined, undefined])
+  })
+
+  it('removes a reference without a PDF, and keeps the old file', async () => {
+    const bib = '@misc{one, title={One}}\n\n% mine\n@misc{two, title={Two}}\n'
+    await write(bib, 'references.bib')
+    await removeReference(dir, 'one')
+    expect(await read('references.bib')).toBe('% mine\n@misc{two, title={Two}}\n')
+    const [backup] = await fs.readdir(path.join(dir, '.assistant', 'backups'))
+    expect(await read('.assistant', 'backups', backup)).toBe(bib)
   })
 
   it.each([

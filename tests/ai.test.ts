@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import * as ai from '../src/main/ai'
 import { apiModels } from '../src/main/services'
 import { addPdfs, createProject, removePaper, savePaper } from '../src/main/project'
-import { createFinder, indexPapers } from '../src/main/search'
+import { createFinder, indexPaper, papersToIndex } from '../src/main/search'
 import type { Paper } from '../src/shared/types'
 
 let parent: string
@@ -106,6 +106,10 @@ describe('search', () => {
     return all
   })
 
+  const indexAll = async () => {
+    for (const id of await papersToIndex(dir)) await indexPaper(dir, id, embed)
+  }
+
   it('finds words without the model, in confirmed papers only', async () => {
     const find = await createFinder(dir, async () => { throw new Error('no model') })
     expect((await find('predict masked tokens', [], 5)).map((p) => p.paperId)).toEqual([bert.id])
@@ -113,9 +117,12 @@ describe('search', () => {
 
   it('finds meaning once papers are indexed, and indexes each paper once', async () => {
     // One at a time, so that the app can show how far it is.
-    for (const left of [2, 1, 0]) expect(await indexPapers(dir, embed)).toBe(left)
+    expect(await papersToIndex(dir)).toHaveLength(3)
+    await indexAll()
+    expect(await papersToIndex(dir)).toEqual([])
     const calls = embed.mock.calls.length
-    expect(await indexPapers(dir, embed)).toBe(0)
+    await indexPaper(dir, bert.id, embed)
+    await indexPaper(dir, 'deleted', embed)
     expect(embed.mock.calls.length).toBe(calls)
     const find = await createFinder(dir, embed)
     expect((await find('Fruit is sweet', [], 5))[0].paperId).toBe(other.id)
@@ -128,7 +135,7 @@ describe('search', () => {
     expect(await find('bananas ripen', [], 5)).toHaveLength(1)
     const [pdf] = await addPdfs(dir, [{ name: 'gone.pdf', bytes: Buffer.from('%PDF gone') }])
     await savePaper(dir, { ...bert, id: pdf.id, file: pdf.file, citeKey: '', title: 'Gone' }, [{ id: `${pdf.id}:1:0`, paperId: pdf.id, page: 1, text: 'Gone.' }])
-    await indexPapers(dir, embed)
+    await indexAll()
     const vectors = () => fs.readdir(path.join(dir, '.assistant', 'vectors'))
     expect((await vectors()).some((file) => file.startsWith(pdf.id))).toBe(true)
     await removePaper(dir, pdf.id, (file) => fs.rm(file))

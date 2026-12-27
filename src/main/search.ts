@@ -112,24 +112,27 @@ async function passagesByPaper(dir: string): Promise<Map<string, Passage[]>> {
 
 let indexing: Promise<unknown> = Promise.resolve()
 
-/** Prepares the next paper, and returns how many are left after it. */
-export function indexPapers(dir: string, embed: Embed = embedLocally): Promise<number> {
+/** The ids of the papers that are not prepared for search by meaning yet. */
+export async function papersToIndex(dir: string): Promise<string[]> {
+  const ids: string[] = []
+  for (const [paperId, passages] of await passagesByPaper(dir)) {
+    if (!(await fs.stat(vectorFile(dir, paperId, passages)).catch(() => null))) ids.push(paperId)
+  }
+  return ids
+}
+
+export function indexPaper(dir: string, paperId: string, embed: Embed = embedLocally): Promise<void> {
   const run = indexing.then(async () => {
-    const missing: { file: string; passages: Passage[] }[] = []
-    for (const [paperId, passages] of await passagesByPaper(dir)) {
-      const file = vectorFile(dir, paperId, passages)
-      if (!(await fs.stat(file).catch(() => null))) missing.push({ file, passages })
+    const passages = (await passagesByPaper(dir)).get(paperId)
+    // It may have been deleted, or prepared, while it was waiting.
+    if (!passages) return
+    const file = vectorFile(dir, paperId, passages)
+    if (await fs.stat(file).catch(() => null)) return
+    const vectors = new Float32Array(passages.length * SIZE)
+    for (let i = 0; i < passages.length; i += BATCH) {
+      vectors.set(await embed(passages.slice(i, i + BATCH).map(({ text }) => text)), i * SIZE)
     }
-    const [next] = missing
-    if (next) {
-      const { file, passages } = next
-      const vectors = new Float32Array(passages.length * SIZE)
-      for (let i = 0; i < passages.length; i += BATCH) {
-        vectors.set(await embed(passages.slice(i, i + BATCH).map(({ text }) => text)), i * SIZE)
-      }
-      await writeSafely(file, new Uint8Array(vectors.buffer))
-    }
-    return Math.max(0, missing.length - 1)
+    await writeSafely(file, new Uint8Array(vectors.buffer))
   })
   indexing = run.catch(() => {})
   return run
