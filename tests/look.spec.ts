@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { withoutAi, withoutTour } from './withoutAi'
 
 const root = process.env.RA_TEST_ROOT!
-const DARK = 'rgb(24, 27, 26)'
+const DARK = 'rgb(26, 24, 24)'
 const LIGHT = 'rgb(255, 255, 255)'
 
 async function open(page: Page, name: string, body: string) {
@@ -35,6 +35,11 @@ test('light and dark follow the computer until the user chooses, and are remembe
   const settings = page.getByRole('dialog', { name: 'Settings' })
   await settings.getByRole('button', { name: 'Writing' }).click()
   await settings.getByRole('radio', { name: 'Same as this computer' }).check()
+  const accent = () => page.evaluate(() => getComputedStyle(document.querySelector('.settings .primary')!).backgroundColor)
+  await settings.getByRole('radio', { name: 'Blue' }).check()
+  await expect.poll(accent).toBe('rgb(156, 196, 236)')
+  await settings.getByRole('radio', { name: 'Wine red' }).check()
+  await expect.poll(accent).toBe('rgb(234, 169, 177)')
   expect(await background()).toBe(DARK)
   await settings.getByLabel(/^Text size/).fill('24')
   await settings.getByRole('button', { name: 'Done' }).click()

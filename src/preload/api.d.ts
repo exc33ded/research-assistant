@@ -1,4 +1,4 @@
-import type { Api } from '../shared/types'
+import type { Api, UpdateStatus } from '../shared/types'
 
 declare global {
   interface Window {
@@ -8,6 +8,14 @@ declare global {
        * Returns a function that removes the callback.
        */
       onBeforeClose(callback: () => Promise<void>): () => void
+      /** Only in the desktop app. */
+      updates?: {
+        status(): Promise<UpdateStatus>
+        check(): Promise<void>
+        /** Saves, installs the new version and opens it. */
+        restart(): Promise<void>
+        onChange(callback: (status: UpdateStatus) => void): () => void
+      }
     }
   }
 }

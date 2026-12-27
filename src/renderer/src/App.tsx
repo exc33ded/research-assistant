@@ -6,6 +6,7 @@ import { errorText } from './errors'
 import { inBrowser } from './platform'
 import { type PreferenceProps, readPreferences, savePreferences, ThemeButton } from './preferences'
 import { Settings } from './Settings'
+import { UpdateNote } from './Updates'
 
 export function App() {
   const [project, setProject] = useState<Project | null>(null)
@@ -18,13 +19,23 @@ export function App() {
       if (folderInAddress() === folderOf(project.dir)) putInAddress(null)
       setProject(null)
     }
-    return <Workspace key={project.dir} initial={project} onClose={close} {...look} />
+    return (
+      <>
+        <Workspace key={project.dir} initial={project} onClose={close} {...look} />
+        <UpdateNote />
+      </>
+    )
   }
   const open = (project: Project) => {
     putInAddress(project.dir)
     setProject(project)
   }
-  return <Start onOpen={open} {...look} />
+  return (
+    <>
+      <Start onOpen={open} {...look} />
+      <UpdateNote />
+    </>
+  )
 }
 
 function Start({ onOpen, ...look }: PreferenceProps & { onOpen(project: Project): void }) {

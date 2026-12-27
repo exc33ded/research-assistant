@@ -3,10 +3,12 @@ import type { AiStatus } from '../../shared/types'
 import { AiPart } from './AiPart'
 import { LookupPart } from './LookupPart'
 import type { PreferenceProps } from './preferences'
+import { VersionLine } from './Updates'
 
 export type SettingsPart = 'writing' | 'ai' | 'papers'
 
 const THEMES = { system: 'Same as this computer', light: 'Light', dark: 'Dark' } as const
+const COLORS = { wine: 'Wine red', green: 'Green', blue: 'Blue', purple: 'Purple', gray: 'Gray' } as const
 
 export function Settings({ part: first, onAi, onTour, onClose, ...look }: PreferenceProps & {
   part: SettingsPart
@@ -57,6 +59,7 @@ export function Settings({ part: first, onAi, onTour, onClose, ...look }: Prefer
       <div className="settings-part" hidden={part !== 'papers'}>
         <LookupPart onDone={close} />
       </div>
+      <VersionLine />
     </dialog>
   )
 }
@@ -66,7 +69,22 @@ function WritingPart({ preferences, onPreferences, onTour, onDone }: PreferenceP
   return (
     <>
       <fieldset>
-        <legend>Colors</legend>
+        <legend>Color</legend>
+        {Object.entries(COLORS).map(([color, name]) => (
+          <label className="check" key={color}>
+            <input
+              type="radio"
+              name="color"
+              checked={preferences.color === color}
+              onChange={() => change({ color: color as keyof typeof COLORS })}
+            />
+            <span className="swatch" data-color={color} />
+            {name}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>Light or dark</legend>
         {Object.entries(THEMES).map(([theme, name]) => (
           <label className="check" key={theme}>
             <input

@@ -54,7 +54,7 @@ Press **Analyze** for advice on the whole draft: what is unclear, missing, repea
 ### Everything else
 
 - Spelling and grammar mistakes get a red wavy line, with fixes to choose from. This runs on your computer and needs no AI.
-- Light and dark mode, and a **Focus** mode that shows only your text.
+- Light and dark mode, five colors, and a **Focus** mode that shows only your text.
 - A short tour the first time you open a project. The settings can show it again.
 - One folder per project, holding your draft, your PDFs and your references.
 - Import an existing LaTeX draft. Export for Overleaf, or to Word with real Word citations in IEEE or APA style.
@@ -77,7 +77,7 @@ Not built yet: a preview of the finished pages. Overleaf shows them after you up
 2. Open the file. Windows may show “Windows protected your PC”, because the app has no paid certificate. Press **More info**, then **Run anyway**.
 3. Choose where to install it. Then open **Research Assistant** from the Start menu.
 
-The app asks where to create each project and where to put each export. Projects from the browser version open with **Open a folder**. The first time you add papers, it downloads a small search model (34 MB).
+The app asks where to create each project and where to put each export. Projects from the browser version open with **Open a folder**. The first time you add papers, it downloads a small search model (34 MB). New versions are downloaded by themselves and installed when you close the app.
 
 The other ways are for the browser version, which needs Node.js.
 
@@ -177,6 +177,7 @@ The **Review** list shows which AI is in use. Click it to change to another one 
 - **Nothing goes to an AI before you press Save in the AI settings.** The settings say who gets your text.
 - A check sends the sentences you wrote, their paragraph, the titles of your papers and matching extracts from your PDFs. **Analyze** sends the headings and sentences of your draft. Your PDF files and the comments in your draft are never sent.
 - To look up a paper, the app sends its title or number to arXiv, Crossref and the databases you choose under **Settings**, **Papers**.
+- The Windows app asks GitHub for a newer version each time it starts.
 - To show models with their price and levels, the app downloads a public list from [models.dev](https://models.dev).
 
 Keys are kept in `.research-assistant` in your home folder, and each is sent only to its own service. The desktop app encrypts them for your Windows account. The browser version keeps them as plain text. An OpenRouter key can also be in a file named `.env` in this folder (copy `.env.example`). A key added in the app is used first.

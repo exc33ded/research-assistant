@@ -285,6 +285,15 @@ export interface ImportedDraft {
   notes: string[]
 }
 
+export interface UpdateStatus {
+  /** The version that is running. */
+  version: string
+  state: 'idle' | 'checking' | 'latest' | 'downloading' | 'ready' | 'failed'
+  /** The newer version, once one is found. */
+  next?: string
+  percent?: number
+}
+
 /** What the window can ask the main process to do. Exposed as window.api. */
 export interface Api {
   recentProjects(): Promise<RecentProject[]>

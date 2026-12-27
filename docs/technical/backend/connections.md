@@ -27,7 +27,9 @@ The server protects the user's files:
 
 It asks for a folder for each new project (starting where the last one is) and for each export. It encrypts the keys, see [AI services](ai-services.md#keys).
 
-`npm run electron:pack` makes `dist/Research-Assistant-Setup.exe` with electron-builder, set up under `build` in `package.json`. Only the packages that the main process loads are in `dependencies`, because those are packed; what the window uses is already in its build. `tests/desktop.mjs` uses the packaged app: create, write, export, restart, and with `RA_TEST_PDF` also the search by meaning. The installer is not signed, there are no automatic updates, and it is only tested on Windows 11.
+`npm run electron:pack` makes `dist/Research-Assistant-Setup.exe` with electron-builder, set up under `build` in `package.json`. Only the packages that the main process loads are in `dependencies`, because those are packed; what the window uses is already in its build. `tests/desktop.mjs` uses the packaged app: create, write, export, restart, and with `RA_TEST_PDF` also the search by meaning. The installer is not signed, and it is only tested on Windows 11.
+
+`src/main/updates.ts` looks for a newer GitHub release at each start with electron-updater, downloads it, and installs it when the app closes or the user presses **Restart now**. The window closes, and so saves, before the installer starts. `Updates.tsx` shows the state. For each release, raise `version` in `package.json`, run `npm run electron:pack`, and attach all three files from `dist`: `Research-Assistant-Setup.exe`, its `.blockmap` and `latest.yml`. Without `latest.yml`, no app finds the release.
 
 ## Adding an action
 

@@ -3,6 +3,8 @@ import { Icon } from './Icon'
 /** How the app looks. Kept in the browser, for all projects. */
 export interface Preferences {
   theme: 'system' | 'light' | 'dark'
+  /** Of buttons and marks. The values are in styles.css. */
+  color: 'wine' | 'green' | 'blue' | 'purple' | 'gray'
   /** Of the draft, in pixels. */
   size: number
   /** Both only in focus mode. */
@@ -17,7 +19,7 @@ export interface PreferenceProps {
   onPreferences(preferences: Preferences): void
 }
 
-const DEFAULTS: Preferences = { theme: 'system', size: 18, fade: true, center: true, toured: false }
+const DEFAULTS: Preferences = { theme: 'system', color: 'wine', size: 18, fade: true, center: true, toured: false }
 
 export function readPreferences(): Preferences {
   try {
@@ -31,6 +33,7 @@ export function savePreferences(preferences: Preferences) {
   localStorage.setItem('preferences', JSON.stringify(preferences))
   const { dataset, style } = document.documentElement
   dataset.theme = preferences.theme
+  dataset.color = preferences.color
   style.setProperty('--draft-size', `${preferences.size}px`)
 }
 

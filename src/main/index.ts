@@ -3,6 +3,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, shell } from 'e
 import { registerIpc } from './ipc.ts'
 import { useCipher } from './keys.ts'
 import { pendingWrites } from './project.ts'
+import { keepUpToDate } from './updates.ts'
 
 const CLOSE_TIMEOUT_MS = 3000
 
@@ -79,6 +80,7 @@ function createWindow(): BrowserWindow {
 
   registerIpc(win)
   saveBeforeClose(win)
+  keepUpToDate(win)
 
   const devUrl = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL
   if (devUrl) void win.loadURL(devUrl)

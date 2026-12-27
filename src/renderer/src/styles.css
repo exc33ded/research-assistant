@@ -1,13 +1,12 @@
 :root {
   /* Follows the computer, unless the user has chosen one. */
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #181b1a);
-  --panel: light-dark(#f4f5f3, #1f2322);
-  --text: light-dark(#1b1f1d, #e6e9e7);
-  --muted: light-dark(#5d6662, #a0aaa5);
-  --line: light-dark(#d9ddd9, #343a38);
-  --accent: light-dark(#24584a, #8cc9b5);
-  --accent-text: light-dark(#ffffff, #10211b);
+  --bg: light-dark(#ffffff, #1a1818);
+  /* These take on a little of the chosen color. */
+  --panel: light-dark(color-mix(in srgb, var(--accent) 4%, #fafafa), color-mix(in srgb, var(--accent) 5%, #1c1c1c));
+  --text: light-dark(#1d1c1c, #e9e7e7);
+  --muted: light-dark(#625e5f, #aaa5a6);
+  --line: light-dark(color-mix(in srgb, var(--accent) 8%, #e2e2e2), color-mix(in srgb, var(--accent) 8%, #333333));
   --danger: light-dark(#b3261e, #ff9a90);
   --unclear: light-dark(#5b45b8, #bcaaff);
   --uncited: light-dark(#a35300, #f0b060);
@@ -18,6 +17,40 @@
   font: 14px/1.5 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
+}
+
+/* Also on the samples in the settings. */
+:root,
+[data-color='wine'] {
+  --accent: light-dark(#7a2a3b, #eaa9b1);
+  --accent-text: light-dark(#ffffff, #2b0e14);
+}
+
+[data-color='green'] {
+  --accent: light-dark(#24584a, #8cc9b5);
+  --accent-text: light-dark(#ffffff, #10211b);
+}
+
+[data-color='blue'] {
+  --accent: light-dark(#23507d, #9cc4ec);
+  --accent-text: light-dark(#ffffff, #0e1c2b);
+}
+
+[data-color='purple'] {
+  --accent: light-dark(#5a3a80, #cbb4ee);
+  --accent-text: light-dark(#ffffff, #1d112b);
+}
+
+[data-color='gray'] {
+  --accent: light-dark(#3f4347, #c8ccd0);
+  --accent-text: light-dark(#ffffff, #16181a);
+}
+
+.swatch {
+  width: 18px;
+  height: 18px;
+  background: var(--accent);
+  border-radius: 50%;
 }
 
 :root[data-theme='light'] {
@@ -1458,4 +1491,43 @@ dialog form {
   .tour-spot {
     transition: all 0.2s;
   }
+}
+
+.update-note {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2;
+  width: 320px;
+  padding: 14px 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.16);
+}
+
+.update-note p {
+  margin: 0 0 12px;
+}
+
+.update-note .actions {
+  justify-content: flex-end;
+}
+
+.version-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.version-line p {
+  margin: 0;
+}
+
+.version-line button {
+  flex: none;
 }

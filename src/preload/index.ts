@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Api } from '../shared/types'
+import type { Api, UpdateStatus } from '../shared/types'
 
 const methods: (keyof Api)[] = [
   'recentProjects',
@@ -52,6 +52,16 @@ contextBridge.exposeInMainWorld('api', {
     beforeClose = callback
     return () => {
       if (beforeClose === callback) beforeClose = undefined
+    }
+  },
+  updates: {
+    status: () => ipcRenderer.invoke('updateStatus'),
+    check: () => ipcRenderer.invoke('checkForUpdate'),
+    restart: () => ipcRenderer.invoke('restartToUpdate'),
+    onChange(callback: (status: UpdateStatus) => void) {
+      const listen = (_event: unknown, status: UpdateStatus) => callback(status)
+      ipcRenderer.on('update', listen)
+      return () => ipcRenderer.off('update', listen)
     }
   }
 })

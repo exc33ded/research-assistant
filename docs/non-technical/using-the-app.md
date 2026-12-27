@@ -4,6 +4,8 @@ covers: [src/renderer/src/App.tsx, src/renderer/src/Workspace.tsx, src/renderer/
 
 # Using the app
 
+The Windows app looks for a newer version each time it starts and downloads it. Press **Restart now** to use it at once, or **Later** to have it installed when you close the app. You can also look yourself: **Settings**, **Check for updates**.
+
 The first time you open a project, a short tour shows what each part of the window does. To see it again, press **Settings**, **Writing**, **Show the tour again**.
 
 ## Projects
@@ -74,7 +76,7 @@ Press **LaTeX** at the top to see and edit the commands themselves, and **Text**
 
 ## Light, dark and focus
 
-Press **Dark mode** or **Light mode** at the bottom left to switch. Until you do, the app looks the same as the rest of your computer. Under **Settings**, **Writing**, you can also change the size of the text.
+Press **Dark mode** or **Light mode** at the bottom left to switch. Until you do, the app looks the same as the rest of your computer. Under **Settings**, **Writing**, you can also change the color of the app and the size of the text.
 
 Press **Focus** to see only your text, without marks and panels. The paragraph you are writing stays bright, the others fade, and your line stays in the middle. You can turn off either of these in the settings. The app keeps checking, and the marks are there when you leave. Press `Esc` to leave.
 
