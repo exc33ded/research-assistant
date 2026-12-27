@@ -84,7 +84,7 @@ export function References({ onFind, ...props }: Props & { onFind(): void }) {
     <>
       <PaperBox name="Found online" count={online.length} action={<button onClick={onFind}>Find online</button>}>
         <p className="muted">
-          {online.length > 0 ? 'Without a PDF, your text cannot be checked against these.' : 'Look up a paper by its title when you do not have its PDF.'}
+          {online.length > 0 ? 'Without a PDF, your text cannot be checked against these.' : 'Search for a paper when you do not have its PDF.'}
         </p>
         {online.length > 0 && <ReferenceList {...props} references={online} />}
       </PaperBox>

@@ -163,3 +163,6 @@ updated: technical/backend/search.md, technical/frontend/workspace.md, non-techn
 
 == 2026-12-27 c013317  two boxes for papers, search, Find online, Delete for every paper, and names while preparing
 updated: technical/backend/search.md, technical/backend/storage.md, technical/frontend/workspace.md, non-technical/using-the-app.md
+
+== 2026-12-27 e428636  online search with a list of results
+updated: technical/backend/paper-lookup.md, technical/frontend/workspace.md, non-technical/using-the-app.md

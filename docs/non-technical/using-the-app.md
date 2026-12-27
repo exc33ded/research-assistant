@@ -23,7 +23,7 @@ The button at the top of the side bar makes the bar small, to give your text mor
 The side bar has two boxes:
 
 - **On this computer:** papers whose PDF you added. Your text can be checked against these.
-- **Found online:** papers without a PDF. Press **Find online** and type the full title of a paper to add one. Papers that the app finds for you while you write are here too.
+- **Found online:** papers without a PDF. Press **Find online** and type a title, an author or a topic, or paste a DOI or an arXiv link. Then press **Add** next to the paper you want. Papers that the app finds for you while you write are here too.
 
 If you import a draft, the entries of its `.bib` file are in a third box. The search field above the boxes looks through all of them, by title, author, year or cite key.
 

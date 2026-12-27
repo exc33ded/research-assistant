@@ -90,6 +90,12 @@ export interface Work {
   source: 'OpenAlex' | 'arXiv' | 'Semantic Scholar'
 }
 
+/** A work in a list of search results. */
+export interface FoundWork extends Work {
+  /** How often other works cite it. 0 when the database does not say. */
+  citedBy: number
+}
+
 /** The databases in which named works are looked up. */
 export interface LookupSettings {
   openAlex: boolean
@@ -319,6 +325,8 @@ export interface Api {
   identify(firstPagesText: string, metadataTitle: string): Promise<BibCandidate | null>
   /** Looks a work up by its full title. Null when no database has it. Fails when one could not be reached. */
   findWork(title: string): Promise<Work | null>
+  /** Finds works by any words, a DOI or an arXiv number, the best first. Fails when no database could be reached. */
+  searchWorks(query: string): Promise<FoundWork[]>
   /** Adds the work to references.bib, unless it is there, and returns its key. */
   addWork(dir: string, work: Work): Promise<Reference>
   lookupStatus(): Promise<LookupStatus>

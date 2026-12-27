@@ -116,6 +116,7 @@ export function registerIpc(win: BrowserWindow): void {
     identify: (firstPagesText, metadataTitle) => identify(text(firstPagesText), text(metadataTitle)),
 
     findWork: async (title) => lookup.findWork(text(title)),
+    searchWorks: async (query) => lookup.searchWorks(text(query)),
     async addWork(dir, work) {
       if (!lookup.isWork(work)) throw new Error('The details of this paper are not valid.')
       return lookup.addWork(projectDir(dir), work)

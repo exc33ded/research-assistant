@@ -13,6 +13,7 @@ const methods: (keyof Api)[] = [
   'readImage',
   'identify',
   'findWork',
+  'searchWorks',
   'addWork',
   'lookupStatus',
   'saveLookup',

@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises'
 import { makeKey } from '../shared/bibtex.ts'
-import { isSameTitle, isSubtitle, titleWords } from '../shared/title.ts'
-import type { LookupKeys, LookupSettings, LookupStatus, Reference, Work } from '../shared/types.ts'
+import { compactTitle, isSameTitle, isSubtitle, titleWords } from '../shared/title.ts'
+import type { FoundWork, LookupKeys, LookupSettings, LookupStatus, Reference, Work } from '../shared/types.ts'
 import { bibtexOf, escapeLatex, plainText, request, requestArxiv } from './bibliography.ts'
 import { dataFile } from './data.ts'
 import { readKeys, saveKeys } from './keys.ts'
@@ -65,8 +65,6 @@ export async function saveLookup({ openAlex, arxiv, semanticScholar }: LookupSet
   return lookupStatus()
 }
 
-type Hit = Work & { citedBy: number }
-
 /** OpenAlex keeps abstracts as a list of words with their places. */
 function abstractOf(index: Record<string, number[]> | null): string {
   const words: string[] = []
@@ -84,10 +82,10 @@ interface OpenAlexWork {
   authorships: { author: { display_name: string } }[]
 }
 
-async function searchOpenAlex(title: string, fetchFn: typeof fetch, key?: string): Promise<Hit[] | null> {
+async function searchOpenAlex(what: Record<string, string>, fetchFn: typeof fetch, key?: string): Promise<FoundWork[] | null> {
   const query = new URLSearchParams({
-    'search.title': title,
     'per-page': '10',
+    ...what,
     select: 'id,doi,title,publication_year,cited_by_count,abstract_inverted_index,authorships'
   })
   const body = await request(`https://api.openalex.org/works?${query}`, fetchFn, openAlexKey(key))
@@ -108,8 +106,7 @@ async function searchOpenAlex(title: string, fetchFn: typeof fetch, key?: string
   })
 }
 
-async function searchArxiv(title: string, fetchFn: typeof fetch): Promise<Hit[] | null> {
-  const query = `search_query=${encodeURIComponent(`ti:"${titleWords(title).join(' ')}"`)}&max_results=5`
+async function searchArxiv(query: string, fetchFn: typeof fetch): Promise<FoundWork[] | null> {
   const found = await requestArxiv(query, fetchFn)
   return found && found.map(({ title, authors, year, doi, abstract = '', arxivId = '' }) => (
     { title, authors, year, abstract, doi, arxivId, url: '', source: 'arXiv' as const, citedBy: 0 }
@@ -125,7 +122,7 @@ interface SemanticScholarWork {
   externalIds: { DOI?: string; ArXiv?: string } | null
 }
 
-async function searchSemanticScholar(title: string, fetchFn: typeof fetch, key?: string): Promise<Hit[] | null> {
+async function searchSemanticScholar(title: string, fetchFn: typeof fetch, key?: string): Promise<FoundWork[] | null> {
   const query = new URLSearchParams({ query: title, limit: '5', fields: 'title,authors,year,abstract,externalIds,url,citationCount' })
   const body = await request(`https://api.semanticscholar.org/graph/v1/paper/search?${query}`, fetchFn, semanticScholarKey(key))
   return body && (JSON.parse(body).data ?? []).map((work: SemanticScholarWork & { citationCount?: number }) => ({
@@ -141,13 +138,19 @@ async function searchSemanticScholar(title: string, fetchFn: typeof fetch, key?:
   }))
 }
 
+const arxivQuery = (what: string, most: number) => `search_query=${encodeURIComponent(what)}&max_results=${most}`
+
 /** Several works can have one title. The one that others cite is meant, and a copy without an address is of little use. */
-function pick(hits: Hit[], title: string): Work | undefined {
+function pick(hits: FoundWork[], title: string): Work | undefined {
   const exact = hits.filter((hit) => isSameTitle(hit.title, title))
   const [best] = (exact.length > 0 ? exact : hits.filter((hit) => isSubtitle(hit.title, title)))
     .sort((a, b) => Number(!!(b.doi || b.arxivId)) - Number(!!(a.doi || a.arxivId)) || b.citedBy - a.citedBy)
   if (!best) return undefined
-  const { citedBy: _, ...work } = best
+  const { citedBy: _, ...work } = clean(best)
+  return work
+}
+
+function clean(work: FoundWork): FoundWork {
   return {
     ...work,
     title: plainText(work.title),
@@ -164,8 +167,8 @@ export async function findWork(title: string, fetchFn: typeof fetch = fetch): Pr
   const settings = await readSettings()
   const keys = await readKeys()
   const searches = [
-    settings.openAlex && (() => searchOpenAlex(title, fetchFn, keys.openAlex)),
-    settings.arxiv && (() => searchArxiv(title, fetchFn)),
+    settings.openAlex && (() => searchOpenAlex({ 'search.title': title }, fetchFn, keys.openAlex)),
+    settings.arxiv && (() => searchArxiv(arxivQuery(`ti:"${titleWords(title).join(' ')}"`, 5), fetchFn)),
     settings.semanticScholar && (() => searchSemanticScholar(title, fetchFn, keys.semanticScholar))
   ].filter((search) => search !== false)
   if (searches.length === 0) throw new Error('Looking up papers is turned off.')
@@ -178,6 +181,46 @@ export async function findWork(title: string, fetchFn: typeof fetch = fetch): Pr
   }
   if (failed) throw new Error('The online paper databases could not be reached.')
   return null
+}
+
+const MOST_FOUND = 10
+/** With fewer than this, the next database is asked too. */
+const ENOUGH = 5
+const DOI = /\b10\.\d{4,9}\/[^\s"<>?#]+/
+const ARXIV_ID = /(?:^|arxiv[.:/]\s*|\/(?:abs|pdf)\/)(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?\s*$/i
+
+/**
+ * Finds works by any words of their title, authors, year or topic, or by a DOI, an arXiv number or a link with one.
+ * Fails when nothing was found and one of the databases did not answer.
+ */
+export async function searchWorks(query: string, fetchFn: typeof fetch = fetch): Promise<FoundWork[]> {
+  const settings = await readSettings()
+  const keys = await readKeys()
+  const arxivId = ARXIV_ID.exec(query)?.[1]
+  const doi = arxivId ? `10.48550/arxiv.${arxivId}` : DOI.exec(query)?.[0].replace(/[.,;)]+$/, '')
+  const words = titleWords(query)
+  const searches = [
+    settings.openAlex && (() => searchOpenAlex(doi ? { filter: `doi:${doi}` } : { search: words.join(' '), 'per-page': '25' }, fetchFn, keys.openAlex)),
+    settings.arxiv && (!!arxivId || !doi) && (() => searchArxiv(arxivId ? `id_list=${arxivId}` : arxivQuery(words.map((word) => `all:${word}`).join(' AND '), MOST_FOUND), fetchFn)),
+    settings.semanticScholar && !doi && (() => searchSemanticScholar(query, fetchFn, keys.semanticScholar))
+  ].filter((search) => search !== false)
+  if (!Object.values(settings).includes(true)) throw new Error('Looking up papers is turned off.')
+  if (words.length === 0) return []
+  const found = new Map<string, FoundWork & { score: number }>()
+  let failed = false
+  for (const search of searches) {
+    const hits = await search().catch(() => null)
+    failed ||= hits === null
+    for (const [place, hit] of (hits ?? []).entries()) {
+      const id = compactTitle(hit.title)
+      // The databases put a much cited paper below others that only repeat its name more often.
+      const score = Math.log10(hit.citedBy + 1) - place * 0.1
+      if (id && score > (found.get(id)?.score ?? -Infinity)) found.set(id, { ...clean(hit), score })
+    }
+    if (found.size >= (doi ? 1 : ENOUGH)) break
+  }
+  if (failed && found.size === 0) throw new Error('The online paper databases could not be reached.')
+  return [...found.values()].sort((a, b) => b.score - a.score).slice(0, MOST_FOUND).map(({ score: _, ...work }) => work)
 }
 
 export function isWork(value: unknown): value is Work {

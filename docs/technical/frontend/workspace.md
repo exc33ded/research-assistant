@@ -8,7 +8,7 @@ covers: [src/renderer/src/App.tsx, src/renderer/src/address.ts, src/renderer/src
 
 The outline on the left comes from `headingsOf`, and is updated when the draft is saved. A click calls `goToHeading` with the number of the heading, because its place may have changed since.
 
-The side bar has a `PaperBox` for the PDFs and one for the works that were found online. Entries of `references.bib` from an imported file, or of unknown origin, get a third box, which starts closed when it has more than ten. `isFound` filters all of them by the words in the search field. `FindOnline` looks a title up with `findWork` and adds the result with `addWork`. Papers and references both say how often the draft cites them, counted when the draft is saved.
+The side bar has a `PaperBox` for the PDFs and one for the works that were found online. Entries of `references.bib` from an imported file, or of unknown origin, get a third box, which starts closed when it has more than ten. `isFound` filters all of them by the words in the search field. `FindOnline` lists what `searchWorks` finds and adds the ones that the user picks with `addWork`. Papers and references both say how often the draft cites them, counted when the draft is saved.
 
 The side bar can be made small, which is remembered for all projects. It then shows its buttons as icons with a word under each, since an icon alone can be hard to guess. It opens by itself during the tour and while PDFs are being added, as their progress is shown there.
 

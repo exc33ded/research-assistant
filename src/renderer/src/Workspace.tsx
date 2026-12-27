@@ -737,7 +737,14 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
         />
       )}
 
-      {finding && <FindOnline dir={dir} onAdded={addedWork} onClose={() => setFinding(false)} />}
+      {finding && (
+        <FindOnline
+          dir={dir}
+          titles={[...papers, ...project.references].map(({ title }) => title)}
+          onAdded={addedWork}
+          onClose={() => setFinding(false)}
+        />
+      )}
 
       {unwanted && (
         <Dialog title="Delete this paper from the project?" save="Delete" onSave={() => void removeReference(unwanted)} onClose={() => setUnwanted(null)}>

@@ -19,6 +19,8 @@ Requests to each database run one at a time with a pause between them. They cont
 
 ## A paper the draft only names
 
+`searchWorks` is the search of the user. It takes any words, a DOI, an arXiv number or a link with one, and returns up to ten works. It asks the next database only when it has fewer than five. Works that are cited often are moved up, because OpenAlex puts a famous paper below others that repeat its name more often.
+
 `findWork` takes a full title, which the [AI checks](ai.md) give, and searches the databases that are turned on, in this order:
 
 | Database | Without a key | With a free key |

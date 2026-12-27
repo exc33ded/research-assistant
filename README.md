@@ -43,6 +43,16 @@ Add or drop PDFs, and the app looks up their titles, authors and BibTeX (using a
 
 ![Checking a source: hover over a citation to see the page and quote, or click it to open the PDF with the quote marked](docs/screenshots/reading.png)
 
+### Keep your papers in order
+
+The side bar has a box for the papers **on this computer**, which are your PDFs, and one for those **found online**, which have no PDF. The search field looks through both.
+
+Press **Find online** to add a paper without its PDF. Type a title, an author or a topic, or paste a DOI or an arXiv link, and pick from the list.
+
+![Finding a paper online: type a few words, and add the ones you want](docs/screenshots/find.png)
+
+Every paper has a **Delete** button. It removes the paper from the project, and your own PDF stays where it is.
+
 ### Get checks and advice from an AI you choose
 
 With an AI set up, the app cites from your PDFs while you write and shows the page and quote. A **?** after a sentence means that it needs a citation or that a source was found. A **!** means that it is unclear or that one of your papers may disagree. A paper is asked for where you first use it, and again only for a new claim or number. These are the AI's opinions, and you decide. Point at a sign to see why, or click it to keep its card open. Name a paper you have not added, and the app finds it online, shows what it is about, and cites it if you want.
@@ -182,7 +192,7 @@ The **Review** list shows which AI is in use. Click it to change to another one 
 
 - **Nothing goes to an AI before you press Save in the AI settings.** The settings say who gets your text.
 - A check sends the sentences you wrote, their paragraph, the titles of your papers and matching extracts from your PDFs. **Analyze** sends the headings and sentences of your draft. Your PDF files and the comments in your draft are never sent.
-- To look up a paper, the app sends its title or number to arXiv, Crossref and the databases you choose under **Settings**, **Papers**.
+- To look up a paper, the app sends its title or number to arXiv, Crossref and the databases you choose under **Settings**, **Papers**. **Find online** sends them the words you type.
 - The Windows app asks GitHub for a newer version each time it starts.
 - To show models with their price and levels, the app downloads a public list from [models.dev](https://models.dev).
 

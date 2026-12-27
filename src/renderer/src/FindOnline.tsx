@@ -1,79 +1,97 @@
 import { type FormEvent, useRef, useState } from 'react'
-import type { Reference, Work } from '../../shared/types'
+import { isSameTitle } from '../../shared/title'
+import type { FoundWork, Reference } from '../../shared/types'
 import { useOpen } from './Dialog'
 import { errorText } from './errors'
 import { shortAuthors } from './References'
 
 interface Props {
   dir: string
+  /** The titles that are in the project. */
+  titles: string[]
   onAdded(reference: Reference): void
   onClose(): void
 }
 
-/** Looks a work up by its title, and adds it to references.bib. */
-export function FindOnline({ dir, onAdded, onClose }: Props) {
+/** Searches the online databases, and adds what the user picks to references.bib. */
+export function FindOnline({ dir, titles, onAdded, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [title, setTitle] = useState('')
-  const [work, setWork] = useState<Work | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [query, setQuery] = useState('')
+  const [found, setFound] = useState<FoundWork[]>([])
+  const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
   useOpen(dialog)
 
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    if (busy || !title.trim()) return
-    setBusy(true)
+  async function run(what: string, action: () => Promise<void>) {
+    setBusy(what)
     setMessage('')
     try {
-      if (work) {
-        onAdded(await window.api.addWork(dir, work))
-        dialog.current?.close()
-      } else {
-        const found = await window.api.findWork(title.trim())
-        setWork(found)
-        if (!found) setMessage('No paper with this title was found. Check that the title is complete.')
-      }
+      await action()
     } catch (e) {
       setMessage(errorText(e))
     }
-    setBusy(false)
+    setBusy('')
+  }
+
+  function search(event: FormEvent) {
+    event.preventDefault()
+    if (busy || !query.trim()) return
+    void run('search', async () => {
+      setFound([])
+      const works = await window.api.searchWorks(query.trim())
+      setFound(works)
+      if (works.length === 0) setMessage('Nothing was found. Try other words, or paste the DOI.')
+    })
   }
 
   return (
-    <dialog ref={dialog} onClose={onClose} aria-labelledby="find-online-title">
-      <form onSubmit={submit}>
-        <h2 id="find-online-title">Find a paper online</h2>
-        <label htmlFor="find-online">Title of the paper</label>
-        <input
-          id="find-online"
-          autoFocus
-          autoComplete="off"
-          value={title}
-          readOnly={busy}
-          onChange={(e) => {
-            setTitle(e.target.value)
-            setWork(null)
-            setMessage('')
-          }}
-        />
-        {work && (
-          <div className="found" role="status">
-            <strong>{work.title}</strong>
-            <p className="muted">{[shortAuthors(work.authors), work.year, work.source].filter(Boolean).join(', ')}</p>
-            {work.abstract && <p className="abstract">{work.abstract}</p>}
-          </div>
-        )}
-        {message && <p role="alert">{message}</p>}
-        <div className="actions">
-          <span className="spacer" />
-          <button type="button" onClick={() => dialog.current?.close()}>
-            Cancel
-          </button>
-          <button className="primary" disabled={busy || !title.trim()}>
-            {busy ? 'Working…' : work ? 'Add' : 'Search'}
+    <dialog ref={dialog} className="find-online" onClose={onClose} aria-labelledby="find-online-title">
+      <h2 id="find-online-title">Find papers online</h2>
+      <form onSubmit={search}>
+        <label htmlFor="find-online">Title, author, topic, DOI or arXiv link</label>
+        <div className="find-row">
+          <input id="find-online" type="search" autoFocus autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <button className="primary" disabled={!!busy || !query.trim()}>
+            {busy === 'search' ? 'Searching…' : 'Search'}
           </button>
         </div>
       </form>
+      {message && <p role="alert">{message}</p>}
+      {found.length > 0 && (
+        <ul className="papers" aria-label="Found papers">
+          {found.map((work) => {
+            const isHere = titles.some((title) => isSameTitle(title, work.title))
+            return (
+              <li key={work.url || work.title}>
+                <div>
+                  <a className="paper" href={work.url} target="_blank" rel="noreferrer" title="Open its page online">
+                    <strong>{work.title}</strong>
+                    <span>{[shortAuthors(work.authors), work.year, work.source].filter(Boolean).join(', ')}</span>
+                  </a>
+                  {work.citedBy > 0 && <span className="muted">Cited {work.citedBy.toLocaleString()} times</span>}
+                  {work.abstract && (
+                    <details>
+                      <summary>Abstract</summary>
+                      <p>{work.abstract}</p>
+                    </details>
+                  )}
+                </div>
+                <button
+                  disabled={isHere || !!busy}
+                  aria-label={`Add ${work.title}`}
+                  onClick={() => run(work.title, async () => onAdded(await window.api.addWork(dir, work)))}
+                >
+                  {isHere ? 'Added' : busy === work.title ? 'Adding…' : 'Add'}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <div className="actions">
+        <span className="spacer" />
+        <button onClick={() => dialog.current?.close()}>Close</button>
+      </div>
     </dialog>
   )
 }

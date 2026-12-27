@@ -69,6 +69,7 @@ export const webApi: Window['api'] = {
   },
   identify: (firstPagesText, metadataTitle) => call('identify', firstPagesText, metadataTitle),
   findWork: (title) => call('findWork', title),
+  searchWorks: (query) => call('searchWorks', query),
   addWork: (dir, work) => call('addWork', dir, work),
   lookupStatus: () => call('lookupStatus'),
   saveLookup: (settings, keys) => call('saveLookup', settings, keys),

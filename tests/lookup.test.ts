@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readKeys, saveKeys, useCipher } from '../src/main/keys'
-import { addWork, findWork, isWork, lookupStatus, saveLookup } from '../src/main/lookup'
+import { addWork, findWork, isWork, lookupStatus, saveLookup, searchWorks } from '../src/main/lookup'
 import { createProject } from '../src/main/project'
 import type { Work } from '../src/shared/types'
 
@@ -88,6 +88,34 @@ describe('finding a work', () => {
     const { asked, fetchFn } = web({})
     await expect(findWork(TITLE, fetchFn)).rejects.toThrow('turned off')
     expect(asked).toEqual([])
+  })
+})
+
+describe('searching', () => {
+  it('lists works by any words, with a well-known one above others that repeat the word', async () => {
+    const results = [openAlex('S-LoRA: Serving LoRA', 355, null), openAlex('Tied-LoRA', 116, null), openAlex('LoRA: Low-Rank Adaptation', 44_511, null), openAlex('LoRa Radio', 0, null), openAlex('Tied LoRA', 3, null), openAlex('Mixture of LoRA', 2, null)]
+    const { asked, fetchFn } = web({ 'api.openalex.org': { results } })
+    const found = await searchWorks('LoRA', fetchFn)
+    expect(found.map(({ title }) => title)).toEqual(['LoRA: Low-Rank Adaptation', 'S-LoRA: Serving LoRA', 'Tied-LoRA', 'Mixture of LoRA', 'LoRa Radio'])
+    expect(found[0].citedBy).toBe(44_511)
+    expect(asked).toHaveLength(1)
+  })
+
+  it.each([
+    ['https://arxiv.org/pdf/2305.14314v2.pdf', 'doi:10.48550/arxiv.2305.14314'],
+    ['2305.14314', 'doi:10.48550/arxiv.2305.14314'],
+    ['https://doi.org/10.18653/v1/N19-1423.', 'doi:10.18653/v1/N19-1423']
+  ])('knows the paper that %s means', async (query, filter) => {
+    const { asked, fetchFn } = web({ 'api.openalex.org': { results: [openAlex('It', 1, null)] } })
+    expect(await searchWorks(query, fetchFn)).toHaveLength(1)
+    expect(new URL(asked[0].url).searchParams.get('filter')).toBe(filter)
+  })
+
+  it('tells nothing found from nobody answering', async () => {
+    await saveLookup({ ...ALL, arxiv: false, semanticScholar: false }, {})
+    expect(await searchWorks('nothing', web({ 'api.openalex.org': { results: [] } }).fetchFn)).toEqual([])
+    await saveLookup({ openAlex: false, arxiv: false, semanticScholar: false }, {})
+    await expect(searchWorks('nothing', web({}).fetchFn)).rejects.toThrow('turned off')
   })
 })
 

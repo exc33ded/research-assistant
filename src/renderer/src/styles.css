@@ -359,14 +359,35 @@ aside h1 {
   font-size: 13px;
 }
 
-.found {
-  margin-top: 14px;
+.find-row {
+  display: flex;
+  gap: 8px;
 }
 
-.found .abstract {
-  max-height: 9em;
+.find-online .papers {
+  max-height: 55vh;
   overflow: auto;
+}
+
+.find-online .papers li {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  justify-content: space-between;
+  padding-right: 8px;
+}
+
+.find-online .papers button {
+  flex: none;
+}
+
+.find-online .muted,
+.find-online details {
   font-size: 13px;
+}
+
+.find-online summary {
+  cursor: pointer;
 }
 
 .papers {
