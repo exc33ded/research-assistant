@@ -55,7 +55,7 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
   const [review, setReview] = useState<ReviewerState>(NO_REVIEW)
   const [english, setEnglish] = useState(readEnglish)
   const [latex, setLatex] = useState(() => localStorage.getItem('view') === 'latex')
-  const [indexing, setIndexing] = useState(false)
+  const [indexing, setIndexing] = useState('')
   const reviewer = useRef<Reviewer>(null)
   const [draftVersion, setDraftVersion] = useState(0)
   const [papers, setPapers] = useState(initial.papers)
@@ -158,13 +158,16 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
   /** Prepares papers for search by meaning, then looks again for sources that were not found before. */
   const preparePapers = useCallback(
     async (added: boolean) => {
-      setIndexing(true)
+      setIndexing('Preparing papers for search…')
       try {
-        await window.api.indexPapers(dir)
+        for (let ready = 1, left = await window.api.indexPapers(dir); left; ready++) {
+          setIndexing(`Preparing papers for search: ${ready + 1} of ${ready + left}…`)
+          left = await window.api.indexPapers(dir)
+        }
       } catch (e) {
         setNotice(`Your papers can only be searched by exact words for now: ${errorText(e)}`)
       }
-      setIndexing(false)
+      setIndexing('')
       if (added) reviewer.current?.papersAdded()
     },
     [dir]
@@ -483,15 +486,12 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
               Add PDFs
             </button>
           </div>
-          {adding && (
-            <p className="progress" role="status">
-              {adding}
-            </p>
-          )}
-          {indexing && !adding && papers.length > 0 && (
-            <p className="progress" role="status">
-              Preparing papers for search…
-            </p>
+          {(adding || (indexing && papers.length > 0)) && (
+            <div className="working">
+              <p role="status">{adding || indexing}</p>
+              <span className="bar" />
+              <p className="muted">You can keep writing.</p>
+            </div>
           )}
           {papers.length === 0 && !adding ? (
             <p className="muted">Add the PDFs you want to cite. Then type @ in your draft to pick one.</p>

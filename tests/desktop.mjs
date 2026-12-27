@@ -51,11 +51,22 @@ try {
   const pdf = process.env.RA_TEST_PDF
   if (pdf) {
     await answer(app, pdf)
+    // Keys and clicks pass through this process, so it must never be busy for long.
+    await app.evaluate(() => {
+      let last = performance.now()
+      globalThis.longest = 0
+      setInterval(() => {
+        globalThis.longest = Math.max(globalThis.longest, performance.now() - last)
+        last = performance.now()
+      }, 20)
+    })
     await page.getByRole('button', { name: 'Add PDFs' }).click()
     await page.getByRole('button', { name: /^(Details|Add details|Check details) of/ }).first().waitFor({ timeout: 60_000 })
     const vectors = at('papers', 'My Paper', '.assistant')
     for (let i = 0; i < 240 && !fs.readdirSync(vectors, { recursive: true }).some((f) => String(f).endsWith('.bin')); i++) await page.waitForTimeout(250)
     assert(fs.readdirSync(vectors, { recursive: true }).some((f) => String(f).endsWith('.bin')), 'no search index')
+    const longest = await app.evaluate(() => globalThis.longest)
+    assert(longest < 400, `the window did not react for ${Math.round(longest)} ms`)
     console.log('ok  reads a PDF and prepares the search by meaning')
   }
 

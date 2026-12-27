@@ -1416,6 +1416,36 @@ dialog form {
   }
 }
 
+.working {
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+}
+
+.working p {
+  margin: 0;
+}
+
+.working .bar {
+  display: block;
+  height: 4px;
+  margin: 8px 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent) 0 / 45% 100% no-repeat var(--line);
+  animation: working 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes working {
+  to {
+    background-position: 100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .working .bar {
+    animation-duration: 6s;
+  }
+}
+
 /* ---- The tour: everything is dimmed, except for the part it is about ---- */
 
 .tour {

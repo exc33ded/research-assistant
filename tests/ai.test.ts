@@ -112,9 +112,10 @@ describe('search', () => {
   })
 
   it('finds meaning once papers are indexed, and indexes each paper once', async () => {
-    await indexPapers(dir, embed)
+    // One at a time, so that the app can show how far it is.
+    for (const left of [2, 1, 0]) expect(await indexPapers(dir, embed)).toBe(left)
     const calls = embed.mock.calls.length
-    await indexPapers(dir, embed)
+    expect(await indexPapers(dir, embed)).toBe(0)
     expect(embed.mock.calls.length).toBe(calls)
     const find = await createFinder(dir, embed)
     expect((await find('Fruit is sweet', [], 5))[0].paperId).toBe(other.id)

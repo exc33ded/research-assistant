@@ -328,8 +328,8 @@ export interface Api {
   savePaper(dir: string, paper: Paper, passages?: Passage[]): Promise<Paper>
   /** Removes the paper from the library and moves its PDF to the recycle bin. */
   removePaper(dir: string, paperId: string): Promise<void>
-  /** Prepares papers for search by meaning. Returns when all are ready. The first time, it downloads a 34 MB model. */
-  indexPapers(dir: string): Promise<void>
+  /** Prepares the next paper for search by meaning, and returns how many are left. The first time, it downloads a 34 MB model. */
+  indexPapers(dir: string): Promise<number>
   saveReview(dir: string, review: Review): Promise<void>
   aiStatus(): Promise<AiStatus>
   saveAiSettings(settings: AiSettings): Promise<AiStatus>

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import * as fs from 'node:fs/promises'
 import path from 'node:path'
-import type { FeatureExtractionPipeline } from '@huggingface/transformers'
+import { Worker } from 'node:worker_threads'
 import MiniSearch from 'minisearch'
 import type { Passage } from '../shared/types.ts'
 import { dataFile } from './data.ts'
@@ -44,21 +44,59 @@ const QUERY_PREFIX = 'Represent this sentence for searching relevant passages: '
 
 export type Embed = (texts: string[]) => Promise<Float32Array>
 
-let model: Promise<FeatureExtractionPipeline> | undefined
+/**
+ * Runs the model in its own thread. It stops its thread for up to a second at a time, and in the
+ * desktop app the main thread also passes on every key and click.
+ */
+const WORKER = `
+const { parentPort, workerData } = require('node:worker_threads')
+let model
+parentPort.on('message', async ({ id, texts }) => {
+  try {
+    model ??= import(workerData.library).then(({ pipeline }) => pipeline('feature-extraction', workerData.model, workerData.options))
+    // A failed download can then be tried again.
+    model.catch(() => (model = undefined))
+    const { data } = await (await model)(texts, { pooling: 'cls', normalize: true })
+    parentPort.postMessage({ id, data })
+  } catch (error) {
+    parentPort.postMessage({ id, error: error instanceof Error ? error.message : String(error) })
+  }
+})`
+
+let worker: Worker | undefined
+const waiting = new Map<number, PromiseWithResolvers<Float32Array>>()
+let lastId = 0
+
+function startWorker(): Worker {
+  const started = new Worker(WORKER, {
+    eval: true,
+    workerData: {
+      library: import.meta.resolve('@huggingface/transformers'),
+      model: MODEL,
+      options: { dtype: 'q8', device: 'cpu', cache_dir: process.env.RA_MODEL_DIR ?? dataFile('models') }
+    }
+  })
+  started.on('message', ({ id, data, error }: { id: number; data?: Float32Array; error?: string }) => {
+    if (data) waiting.get(id)?.resolve(data)
+    else waiting.get(id)?.reject(new Error(error))
+    waiting.delete(id)
+  })
+  started.on('error', (error) => {
+    worker = undefined
+    for (const { reject } of waiting.values()) reject(error)
+    waiting.clear()
+  })
+  started.unref()
+  return started
+}
 
 /** One vector of length 1 per text, all in one array. */
-const embedLocally: Embed = async (texts) => {
-  model ??= import('@huggingface/transformers').then(({ pipeline }) =>
-    pipeline('feature-extraction', MODEL, {
-      dtype: 'q8',
-      device: 'cpu',
-      cache_dir: process.env.RA_MODEL_DIR ?? dataFile('models')
-    })
-  )
-  // A failed download can then be tried again.
-  model.catch(() => (model = undefined))
-  const output = await (await model)(texts, { pooling: 'cls', normalize: true })
-  return output.data as Float32Array
+const embedLocally: Embed = (texts) => {
+  worker ??= startWorker()
+  const answer = Promise.withResolvers<Float32Array>()
+  waiting.set(++lastId, answer)
+  worker.postMessage({ id: lastId, texts })
+  return answer.promise
 }
 
 /** Named after its content, so a paper whose text or model changes is indexed again. */
@@ -74,17 +112,24 @@ async function passagesByPaper(dir: string): Promise<Map<string, Passage[]>> {
 
 let indexing: Promise<unknown> = Promise.resolve()
 
-export function indexPapers(dir: string, embed: Embed = embedLocally): Promise<void> {
+/** Prepares the next paper, and returns how many are left after it. */
+export function indexPapers(dir: string, embed: Embed = embedLocally): Promise<number> {
   const run = indexing.then(async () => {
+    const missing: { file: string; passages: Passage[] }[] = []
     for (const [paperId, passages] of await passagesByPaper(dir)) {
       const file = vectorFile(dir, paperId, passages)
-      if (await fs.stat(file).catch(() => null)) continue
+      if (!(await fs.stat(file).catch(() => null))) missing.push({ file, passages })
+    }
+    const [next] = missing
+    if (next) {
+      const { file, passages } = next
       const vectors = new Float32Array(passages.length * SIZE)
       for (let i = 0; i < passages.length; i += BATCH) {
         vectors.set(await embed(passages.slice(i, i + BATCH).map(({ text }) => text)), i * SIZE)
       }
       await writeSafely(file, new Uint8Array(vectors.buffer))
     }
+    return Math.max(0, missing.length - 1)
   })
   indexing = run.catch(() => {})
   return run

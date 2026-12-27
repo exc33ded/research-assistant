@@ -20,7 +20,7 @@ The button at the top of the side bar makes the bar small, to give your text mor
 
 ## Adding papers
 
-Press **Add PDFs** and choose one or more files, or drop them on the window. The app reads each one and looks it up online. A paper then shows one of these:
+Press **Add PDFs** and choose one or more files, or drop them on the window. The app reads each one and looks it up online. The side bar shows how far it is, and you can keep writing. A paper then shows one of these:
 
 - **Details:** the paper was identified and can be cited.
 - **Check details:** the app found a likely match but is not sure. Press it, open the PDF if you need to, and confirm the match or paste the right BibTeX.
