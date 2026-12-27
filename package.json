@@ -14,9 +14,17 @@
     "electron:build": "electron-vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:app": "playwright test"
+    "test:app": "playwright test",
+    "electron:pack": "electron-vite build && electron-builder --win --x64 --publish never"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "docx": "9.21.0",
+    "fflate": "0.8.4",
+    "minisearch": "^7.3.0",
+    "openai": "^7.82.1"
+  },
+  "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/language": "^6.13.1",
@@ -24,28 +32,56 @@
     "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.5",
-    "@huggingface/transformers": "^4.3.2",
     "@lezer/highlight": "^1.2.5",
-    "docx": "9.21.0",
-    "fflate": "0.8.4",
-    "harper.js": "3.2.0",
-    "mathlive": "0.111.4",
-    "minisearch": "^7.3.0",
-    "openai": "^7.82.1",
-    "pdfjs-dist": "^6.5.438",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
-  },
-  "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "harper.js": "3.2.0",
+    "mathlive": "0.111.4",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "author": "exc33ded",
+  "build": {
+    "appId": "io.github.exc33ded.research-assistant",
+    "productName": "Research Assistant",
+    "npmRebuild": false,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "out/main/**",
+      "out/preload/**",
+      "out/renderer/**",
+      "!**/onnxruntime-node/bin/napi-v*/{darwin,linux}/**",
+      "!**/onnxruntime-node/bin/napi-v*/win32/arm64/**",
+      "!**/node_modules/onnxruntime-web/**",
+      "!**/*.map"
+    ],
+    "asarUnpack": [
+      "**/onnxruntime-node/bin/**",
+      "**/@img/**"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "Research-Assistant-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    }
   }
 }

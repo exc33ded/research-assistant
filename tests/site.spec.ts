@@ -24,8 +24,7 @@ test('the website writes the paper on the way down and takes it back on the way 
   await scroll(page, 0)
   await expect(headline).toHaveText('You are the\nwriter.')
   await expect.poll(ghosts).toBe(all)
-  // Empty until there is something to download.
-  await expect(page.getByRole('link', { name: 'Download' }).first()).toHaveAttribute('href', '#top')
+  await expect(page.getByRole('link', { name: 'Download' }).first()).toHaveAttribute('href', 'https://github.com/exc33ded/research-assistant/releases/latest')
   expect(errors).toEqual([])
 })
 

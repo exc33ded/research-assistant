@@ -176,7 +176,7 @@ Anything you need to know is shown after the import: a reference that was skippe
 
 ## Exporting
 
-Press **Export** and choose one of these. Everything goes to the `Exports` folder inside your projects folder. Word files are A4, and so are papers you start in the app. An imported draft keeps its own size.
+Press **Export** and choose one of these. The desktop app asks where to put it. In the browser version, everything goes to the `Exports` folder inside your projects folder. Word files are A4, and so are papers you start in the app. An imported draft keeps its own size.
 
 - **For Overleaf:** a new folder with `paper.tex`, `references.bib` and your images, ready to upload. The app names images it could not find. Other files your draft uses, such as a journal's template, are not included.
 - **Word, IEEE style** or **Word, APA style:** a `.docx` file with real Word citations, equations, tables, images and a reference list. In Word, you can change the style under **References**. Images must be PNG, JPEG or GIF. For a figure that is a PDF, the app leaves a note in its place.

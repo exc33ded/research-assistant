@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import * as fs from 'node:fs/promises'
 import { dataFile } from './data.ts'
 import { writeSafely } from './project.ts'
@@ -38,6 +39,11 @@ export async function readKeys(): Promise<Keys> {
 
 export async function saveKeys(changes: Keys): Promise<void> {
   const keys = JSON.stringify({ ...(await readKeys()), ...changes })
+  const own = dataFile('keys.bin')
+  // From another account, or damaged. What is in it must not be lost by saving over it.
+  if (cipher && existsSync(own) && !(await fs.readFile(own).then(cipher.decrypt).then(JSON.parse).catch(() => null))) {
+    await fs.rename(own, dataFile(`keys-${Date.now()}.bin`))
+  }
   if (cipher) return writeSafely(dataFile('keys.bin'), await cipher.encrypt(keys))
   await writeSafely(dataFile('key.json'), keys)
   // Other people who use this computer cannot read it. On Windows, the home folder already sees to that.

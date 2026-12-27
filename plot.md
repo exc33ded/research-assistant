@@ -6,7 +6,7 @@ A page that builds a paper while you scroll. Scrolling back takes it apart again
 
 - **Online as a trial since 2026-12-27:** https://exc33ded.github.io/research-assistant/ . GitHub publishes the folder `site/` by itself after each upload of the project (`.github/workflows/website.yml`).
 - **GitHub has the project without its old history,** because each old commit holds a private email address. The branch `github` on this computer is what is there. Never push `main` itself. To upload the newest state: `git commit-tree main^{tree} -p github -m "..."` with the no-reply address of the account, move `github` to the result, and `git push origin github:main`.
-- **The download button is empty.** For now it leads back to the start of this website. Probable target later: the GitHub release page, with a zip. The user still has to decide.
+- **The download button** leads to the newest release on GitHub, with the Windows installer (since 2026-12-27).
 - **The app is for personal use.** The Claude Code option stays in it. Decide about it again before others can download the app, because Anthropic does not let apps offer Claude plans to other people.
 
 ## Try it

@@ -145,6 +145,12 @@ describe('keys', () => {
     // Removing it must not bring the older one back.
     await saveKeys({ key: '' })
     expect((await readKeys()).key).toBe('')
+    // Those of another account cannot be read, and must not be lost.
+    await fs.writeFile(path.join(parent, 'data', 'keys.bin'), 'from another account')
+    await saveKeys({ key: 'new-key' })
+    expect((await readKeys()).key).toBe('new-key')
+    const [kept] = (await fs.readdir(path.join(parent, 'data'))).filter((name) => /^keys-\d+\.bin$/.test(name))
+    expect(await read(kept)).toBe('from another account')
     useCipher(undefined)
     expect(await readKeys()).toEqual({ key: 'browser-key' })
   })

@@ -71,6 +71,16 @@ Not built yet: a preview of the finished pages. Overleaf shows them after you up
 
 ## How to run
 
+### Install it on Windows
+
+1. Open the [download page](https://github.com/exc33ded/research-assistant/releases/latest) and download `Research-Assistant-Setup.exe`.
+2. Open the file. Windows may show “Windows protected your PC”, because the app has no paid certificate. Press **More info**, then **Run anyway**.
+3. Choose where to install it. Then open **Research Assistant** from the Start menu.
+
+The app asks where to create each project and where to put each export. Projects from the browser version open with **Open a folder**. The first time you add papers, it downloads a small search model (34 MB).
+
+The other ways are for the browser version, which needs Node.js.
+
 ### In your browser
 
 You need:
@@ -101,9 +111,9 @@ Your projects are saved in `Documents/Research Assistant`, and exports go to its
 
 The first time you add papers, the app downloads a small search model (34 MB). It runs on your computer.
 
-### As a desktop app (unfinished)
+### Making the desktop app yourself
 
-`npm run electron` starts an early desktop version. It has not been fully tested, so use the browser version for real work.
+`npm run electron:pack` makes the installer in the folder `dist`. `node tests/desktop.mjs` then uses the finished app like a user would.
 
 ## Setting up the AI
 
@@ -169,7 +179,7 @@ The **Review** list shows which AI is in use. Click it to change to another one 
 - To look up a paper, the app sends its title or number to arXiv, Crossref and the databases you choose under **Settings**, **Papers**.
 - To show models with their price and levels, the app downloads a public list from [models.dev](https://models.dev).
 
-Keys are kept in `.research-assistant` in your home folder, and each is sent only to its own service. An OpenRouter key can also be in a file named `.env` in this folder (copy `.env.example`). A key added in the app is used first.
+Keys are kept in `.research-assistant` in your home folder, and each is sent only to its own service. The desktop app encrypts them for your Windows account. The browser version keeps them as plain text. An OpenRouter key can also be in a file named `.env` in this folder (copy `.env.example`). A key added in the app is used first.
 
 ## If something does not work
 

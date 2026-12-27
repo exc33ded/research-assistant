@@ -13,7 +13,7 @@ Any service with the same interface as OpenAI's can do the [AI checks](ai.md). `
 - The window can send a key, but `listKeys` gives back only its last four characters.
 - `needsKey` is false for Ollama, and for `other`, which may be LM Studio.
 
-The browser version writes keys to `key.json`, as plain text like `.env`. The desktop version writes `keys.bin`, encrypted for the user's Windows account with Electron's `safeStorage`. Until it has saved one, it uses the keys of the browser version. An OpenRouter key added in the app is used before `OPENROUTER_API_KEY` from the `.env` file.
+The browser version writes keys to `key.json`, as plain text like `.env`. The desktop version writes `keys.bin`, encrypted for the user's Windows account with Electron's `safeStorage`. Until it has saved one, it uses the keys of the browser version. If Windows cannot encrypt, it refuses to save a key. A `keys.bin` that cannot be read is renamed, not replaced. An OpenRouter key added in the app is used before `OPENROUTER_API_KEY` from the `.env` file.
 
 **Checking a key.** `saveKey` keeps a key unless the service refuses it. OpenRouter has `GET /key` for this. The others get a request for a model that does not exist, which costs nothing: they refuse a wrong key before they look at the model. NVIDIA looks at the model first, so it gets the name of a real one (`probe`). Gemini answers a wrong key with error 400, not 401.
 

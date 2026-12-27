@@ -109,6 +109,7 @@ function Start({ onOpen, ...look }: PreferenceProps & { onOpen(project: Project)
             Create
           </button>
         </div>
+        {!inBrowser && <p className="muted">Next, you choose the folder to create it in.</p>}
       </form>
 
       <section>

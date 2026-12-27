@@ -96,6 +96,11 @@ if (app.requestSingleInstanceLock()) {
         encrypt: (text) => safeStorage.encryptStringAsync(text),
         decrypt: async (bytes) => (await safeStorage.decryptStringAsync(bytes)).result
       })
+    } else {
+      const refuse = async () => {
+        throw new Error('This computer cannot encrypt keys, so the key was not saved.')
+      }
+      useCipher({ encrypt: refuse, decrypt: refuse })
     }
     const win = createWindow()
     app.on('second-instance', () => {

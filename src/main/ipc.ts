@@ -45,13 +45,21 @@ export function registerIpc(win: BrowserWindow): void {
     return (await dialog.showOpenDialog(win, options)).filePaths
   }
 
+  /** Where the last project is, or else the documents. */
+  const usualFolder = async () => {
+    const [last] = await project.readRecent(recentFile)
+    return last ? path.dirname(last.dir) : app.getPath('documents')
+  }
+
   const handlers: Handlers = {
     recentProjects: () => project.readRecent(recentFile),
 
     async createProject(name) {
       project.checkProjectName(text(name))
       const [parent] = await choose({
-        title: 'Choose where to create the project',
+        title: `Choose where to create “${name}”`,
+        buttonLabel: 'Create here',
+        defaultPath: await usualFolder(),
         properties: ['openDirectory', 'createDirectory']
       })
       return parent ? remember(await project.createProject(parent, text(name))) : null
@@ -63,7 +71,7 @@ export function registerIpc(win: BrowserWindow): void {
         if (!recent.some((known) => known.dir === dir)) throw new Error('That project folder was not found.')
         return remember(await project.openProject(text(dir)))
       }
-      const [chosen] = await choose({ title: 'Open a project folder', properties: ['openDirectory'] })
+      const [chosen] = await choose({ title: 'Open a project folder', defaultPath: await usualFolder(), properties: ['openDirectory'] })
       return chosen ? remember(await project.openProject(chosen)) : null
     },
 
@@ -193,6 +201,8 @@ export function registerIpc(win: BrowserWindow): void {
       const source = projectDir(dir)
       const [target] = await choose({
         title: 'Choose where to export',
+        buttonLabel: 'Export here',
+        defaultPath: app.getPath('documents'),
         properties: ['openDirectory', 'createDirectory']
       })
       return target ? project.exportDraft(source, target, format) : null

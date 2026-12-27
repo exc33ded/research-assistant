@@ -25,7 +25,9 @@ The server protects the user's files:
 
 `src/preload/index.ts` provides `window.api` and forwards calls to `registerIpc`. The window is sandboxed and has no access to Node. `src/main/index.ts` lets it save before it closes.
 
-The desktop version has only been partly tested, and only on Windows. It encrypts the keys, see [AI checks](ai.md#settings).
+It asks for a folder for each new project (starting where the last one is) and for each export. It encrypts the keys, see [AI services](ai-services.md#keys).
+
+`npm run electron:pack` makes `dist/Research-Assistant-Setup.exe` with electron-builder, set up under `build` in `package.json`. Only the packages that the main process loads are in `dependencies`, because those are packed; what the window uses is already in its build. `tests/desktop.mjs` uses the packaged app: create, write, export, restart, and with `RA_TEST_PDF` also the search by meaning. The installer is not signed, there are no automatic updates, and it is only tested on Windows 11.
 
 ## Adding an action
 
