@@ -178,3 +178,6 @@ updated: README.md, CONTRIBUTING.md (new)
 
 == 2026-12-28 licenses  two licenses, AGPL-3.0 or commercial, and a contributor agreement
 updated: technical/backend/connections.md, README.md, CONTRIBUTING.md
+
+== 2026-12-28 license-note  the settings show the license
+updated: technical/frontend/look.md, non-technical/using-the-app.md

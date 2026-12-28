@@ -12,7 +12,7 @@ Every color is a variable in `styles.css`, written as `light-dark(light, dark)`.
 
 ## Settings
 
-`Settings` is one window with three parts, **Writing**, **AI** and **Papers**. The start screen, the workspace and the Review panel all open it. Writing options work at once. AI options are saved with a button, because they decide what is sent and who may keep it. A key is saved on its own, as soon as the service accepts it.
+`Settings` is one window with three parts, **Writing**, **AI** and **Papers**. The start screen, the workspace and the Review panel all open it. Writing options work at once. AI options are saved with a button, because they decide what is sent and who may keep it. A key is saved on its own, as soon as the service accepts it. Below all three parts are the version (Windows app only) and the license, with a link to the project on GitHub.
 
 `AiPart` is one rectangle with a line in it: **CLI** on the left, **API key** on the right. Until the user has chosen, each has half. Then the line slides over the other half, which stays as a narrow edge to press. So it is always clear which of the two is in use. The line is a column of a CSS grid, and `prefers-reduced-motion` turns the movement off. What is behind it is `inert`, and keyboard focus moves to the heading of the half that opens. Each half keeps its own draft, and **Save** takes the open one.
 

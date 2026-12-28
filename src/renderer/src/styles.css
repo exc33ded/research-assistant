@@ -1192,6 +1192,15 @@ dialog form {
   border-top: 1px solid var(--line);
 }
 
+.settings .license {
+  margin: 0;
+}
+
+/* The browser version has no version line in between: stay clear of the bar with Done. */
+.settings .settings-part + .license {
+  margin-top: 28px;
+}
+
 .sample {
   overflow: hidden;
   font-family: var(--serif);
