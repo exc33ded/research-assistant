@@ -33,6 +33,7 @@ test('light and dark follow the computer until the user chooses, and are remembe
   await page.getByRole('button', { name: '← All projects' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
   const settings = page.getByRole('dialog', { name: 'Settings' })
+  await expect(settings.getByRole('link', { name: 'Read more on GitHub' })).toHaveAttribute('href', 'https://github.com/exc33ded/research-assistant#license')
   await settings.getByRole('button', { name: 'Writing' }).click()
   await settings.getByRole('radio', { name: 'Same as this computer' }).check()
   const accent = () => page.evaluate(() => getComputedStyle(document.querySelector('.settings .primary')!).backgroundColor)

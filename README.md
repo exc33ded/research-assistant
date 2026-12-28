@@ -18,6 +18,7 @@ Made by [Mohammed Sarim](https://mohd-sarim.me/).
 - [What leaves your computer](#what-leaves-your-computer)
 - [If something does not work](#if-something-does-not-work)
 - [Working on the code](#working-on-the-code)
+- [License](#license)
 
 ## What it does
 
@@ -223,3 +224,12 @@ Keys are kept in `.research-assistant` in your home folder, and each is sent onl
 Want to help? [CONTRIBUTING.md](CONTRIBUTING.md) says what to work on and how: create a branch, make your change, and open a pull request. It can be merged when all tests pass.
 
 More about how it works: [docs/architecture.md](docs/architecture.md). How to use it: [docs/non-technical/using-the-app.md](docs/non-technical/using-the-app.md).
+
+## License
+
+Copyright (C) 2026 Mohammed Sarim. You can choose between two licenses:
+
+- **[AGPL-3.0](LICENSE)**, which is free, also at work. If you share the app or a changed version of it, or let others use your changed version over a network, you must offer them its source code under the same license.
+- **[A commercial license](COMMERCIAL-LICENSE.md)**, if the AGPL does not fit, for example for a closed-source product.
+
+The papers you write with the app are yours. The packages it uses and the fonts of the website keep their own licenses.

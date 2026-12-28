@@ -60,6 +60,12 @@ export function Settings({ part: first, onAi, onTour, onClose, ...look }: Prefer
         <LookupPart onDone={close} />
       </div>
       <VersionLine />
+      <p className="muted license">
+        © 2026 Mohammed Sarim. Free under the AGPL-3.0 license, without warranty.{' '}
+        <a href="https://github.com/exc33ded/research-assistant#license" target="_blank" rel="noreferrer">
+          Read more on GitHub
+        </a>
+      </p>
     </dialog>
   )
 }

@@ -6,7 +6,7 @@ covers: [src/renderer/src/App.tsx, src/renderer/src/Workspace.tsx, src/renderer/
 
 To see all of this in two and a half minutes, [watch the demo](https://exc33ded.github.io/research-assistant/demo.html).
 
-The Windows app looks for a newer version each time it starts and downloads it. Press **Restart now** to use it at once, or **Later** to have it installed when you close the app. You can also look yourself: **Settings**, **Check for updates**.
+The Windows app looks for a newer version each time it starts and downloads it. Press **Restart now** to use it at once, or **Later** to have it installed when you close the app. You can also look yourself: **Settings**, **Check for updates**. The license of the app is at the bottom of the same window.
 
 The first time you open a project, a short tour shows what each part of the window does. To see it again, press **Settings**, **Writing**, **Show the tour again**.
 

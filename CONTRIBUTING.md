@@ -52,6 +52,12 @@ The app opens in your browser and reloads when you change the code. How it works
    git push -u origin my-change
    ```
 
+5. Tick the box for the [Contributor License Agreement](CLA.md) in the pull request.
+
+## Your work and the license
+
+The app has two licenses: the [AGPL](LICENSE) and a [commercial license](COMMERCIAL-LICENSE.md). The [agreement](CLA.md) lets the maintainer offer your change under both. You keep the copyright. A pull request without the ticked box is not merged.
+
 ## What happens then
 
 GitHub runs the same tests, builds the Windows app and uses it like a person would. Your change can be merged only when **Ready to merge** is green. If a check is red, open it to see which test failed, and push a fix to the same branch: the checks start again.
