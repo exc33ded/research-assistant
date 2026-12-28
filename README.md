@@ -6,7 +6,7 @@ It is an assistant, not a writer: it never writes your paper for you. [See a pap
 
 [![Watch the demo video: two and a half minutes, with voice and subtitles](docs/screenshots/demo.png)](https://exc33ded.github.io/research-assistant/demo.html)
 
-**[Watch the demo](https://exc33ded.github.io/research-assistant/demo.html)** (2:30): what the app is, and then how to work with it, from an empty page to the export.
+**[Watch the demo](https://exc33ded.github.io/research-assistant/demo.html)** (2:29): what the app is, and then how to work with it, from an empty page to the export.
 
 Made by [Mohammed Sarim](https://mohd-sarim.me/).
 
