@@ -220,17 +220,6 @@ Keys are kept in `.research-assistant` in your home folder, and each is sent onl
 | `npm test` | Unit tests |
 | `npm run test:app` | The real app, in Microsoft Edge |
 
-### Changing the code
-
-Nobody changes `main` directly. Work in a branch, and open a pull request:
-
-```bash
-git switch -c my-change
-git commit -am "What it does"
-git push -u origin my-change
-gh pr create --fill
-```
-
-GitHub then checks the types, runs the unit and browser tests, builds the Windows app and uses it like a person would (`.github/workflows/checks.yml`). It can be merged when **Ready to merge** is green. The installer it built is on the page of that check, to try before merging.
+Want to help? [CONTRIBUTING.md](CONTRIBUTING.md) says what to work on and how: create a branch, make your change, and open a pull request. It can be merged when all tests pass.
 
 More about how it works: [docs/architecture.md](docs/architecture.md). How to use it: [docs/non-technical/using-the-app.md](docs/non-technical/using-the-app.md).
