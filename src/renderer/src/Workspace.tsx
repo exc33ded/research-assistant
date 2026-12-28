@@ -1,5 +1,5 @@
 import { type DragEvent, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import type { AiStatus, ExportFormat, Paper, PdfFile, Project, Reference, Source } from '../../shared/types'
+import type { AddedPdfs, AiStatus, ExportFormat, Paper, PdfFile, Project, Reference, Source } from '../../shared/types'
 import { ReviewPanel } from './ReviewPanel'
 import { ENGLISH, type English } from './editor/grammar'
 import type { Reviewer, ReviewerState } from './editor/reviewer'
@@ -21,6 +21,8 @@ import { CitedTimes, citedWarning, isFound, PaperBox, References, shortAuthors }
 import { Settings, type SettingsPart } from './Settings'
 import { Tour } from './Tour'
 
+/** Also shown while the user still chooses files, so it does not open the side bar. */
+const COPYING = 'Copying your PDFs into the project'
 const SAVE_DELAY = 800
 
 const NO_REVIEW: ReviewerState = {
@@ -59,6 +61,8 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
   const [latex, setLatex] = useState(() => localStorage.getItem('view') === 'latex')
   /** The papers that are being prepared for search, and how many of them are ready. */
   const [indexing, setIndexing] = useState<{ done: number; ids: string[] } | null>(null)
+  /** `again`: papers were added since the last look at what is left to prepare. */
+  const preparing = useRef({ running: false, again: false, added: false })
   const reviewer = useRef<Reviewer>(null)
   const [draftVersion, setDraftVersion] = useState(0)
   const [papers, setPapers] = useState(initial.papers)
@@ -166,17 +170,28 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
   /** Prepares papers for search by meaning, then looks again for sources that were not found before. */
   const preparePapers = useCallback(
     async (added: boolean) => {
+      const state = preparing.current
+      state.again = true
+      state.added ||= added
+      if (state.running) return
+      state.running = true
       try {
-        const ids = await window.api.papersToIndex(dir)
-        for (const [done, id] of ids.entries()) {
-          setIndexing({ done, ids })
-          await window.api.indexPaper(dir, id)
+        while (state.again) {
+          state.again = false
+          const ids = await window.api.papersToIndex(dir)
+          for (const [done, id] of ids.entries()) {
+            setIndexing({ done, ids })
+            await window.api.indexPaper(dir, id)
+          }
         }
       } catch (e) {
         setNotice(`Your papers can only be searched by exact words for now: ${errorText(e)}`)
       }
+      state.running = false
       setIndexing(null)
-      if (added) reviewer.current?.papersAdded()
+      if (!state.added) return
+      state.added = false
+      reviewer.current?.papersAdded()
     },
     [dir]
   )
@@ -229,7 +244,9 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
   /** Reads a PDF, looks it up and saves it. A PDF that cannot be read is still listed, so it can be fixed or removed. */
   async function addPdf(pdf: PdfFile): Promise<{ paper: Paper; problem?: string }> {
     let problem: string | undefined
-    const extracted = await extractPdf(pdf.bytes, pdf.id).catch((e) => {
+    // Only now, or a hundred PDFs would be in memory at once.
+    const bytes = await window.api.readPdf(dir, pdf.file)
+    const extracted = await extractPdf(bytes, pdf.id).catch((e) => {
       const locked = e instanceof Error && e.name === 'PasswordException'
       problem = locked ? `${pdf.file} is password-protected` : `${pdf.file} is damaged or not a real PDF`
       return { passages: [], firstPagesText: '', metadataTitle: '', pageCount: 0, searchable: false }
@@ -259,9 +276,16 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
     return { paper, problem }
   }
 
-  const addPdfs = (dropped?: { name: string; bytes: Uint8Array }[]) =>
+  const addPdfs = (dropped?: File[]) =>
     attempt(async () => {
-      const { added: files, failed } = await window.api.addPdfs(dir, dropped)
+      setAdding(COPYING)
+      const { added: files, failed }: AddedPdfs = dropped ? { added: [], failed: [] } : await window.api.addPdfs(dir)
+      for (const [i, file] of (dropped ?? []).entries()) {
+        setAdding(`Copying ${i + 1} of ${dropped!.length}: ${file.name}`)
+        const copied = await window.api.addPdfs(dir, [{ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) }])
+        files.push(...copied.added)
+        failed.push(...copied.failed)
+      }
       const problems = failed.map((message) => `not added: ${message}`)
       for (const [i, pdf] of files.entries()) {
         setAdding(`Reading ${i + 1} of ${files.length}: ${pdf.file}`)
@@ -269,6 +293,8 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
           const { paper, problem } = await addPdf(pdf)
           if (problem) problems.push(problem)
           setPapers((all) => [...all.filter((p) => p.id !== paper.id), paper])
+          // Looking papers up is mostly waiting, so the first ones are prepared meanwhile.
+          void preparePapers(false)
         } catch (e) {
           problems.push(`not added: ${pdf.file} (${errorText(e)})`)
         }
@@ -276,14 +302,14 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
       setAdding('')
       if (files.length) void preparePapers(true)
       if (problems.length) setNotice(`Some PDFs need attention: ${problems.join('; ')}. Use “Add details” on a listed paper to try again.`)
-    })
+    }).finally(() => setAdding(''))
 
   /** PDFs are papers, wherever they are dropped. The browser would open them instead of the app. */
   async function dropped(event: DragEvent) {
     const files = [...event.dataTransfer.files]
     if (files.length) event.preventDefault()
     const pdfs = files.filter((file) => file.type === 'application/pdf')
-    if (pdfs.length && !adding) addPdfs(await Promise.all(pdfs.map(async (file) => ({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) }))))
+    if (pdfs.length && !adding) void addPdfs(pdfs)
   }
 
   const openPaper = useCallback(
@@ -305,7 +331,7 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
   }
 
   const lookUpAgain = async (paper: Paper) => {
-    const { paper: next, problem } = await addPdf({ ...paper, bytes: await window.api.readPdf(dir, paper.file) })
+    const { paper: next, problem } = await addPdf(paper)
     setPapers((all) => all.map((p) => (p.id === next.id ? next : p)))
     if (problem) throw new Error(`${problem}.`)
     if (next.status === 'unidentified') throw new Error('No online record was found for this PDF.')
@@ -380,7 +406,7 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
   }, [])
 
   /** The tour shows what is in the side bar, and so does a PDF that is being added. */
-  const slim = sideHidden && !touring && !adding
+  const slim = sideHidden && !touring && (!adding || adding === COPYING)
   const showSide = (show: boolean) => {
     localStorage.setItem('side-bar', show ? '' : OFF)
     setSideHidden(!show)

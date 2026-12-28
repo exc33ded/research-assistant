@@ -1,0 +1,2 @@
+# The same files everywhere. Git on Windows would otherwise change the line endings, and the tests count letters.
+* text=auto eol=lf

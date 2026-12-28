@@ -48,8 +48,18 @@ try {
   await page.keyboard.type('Written in the desktop app.')
   await page.getByText('Saved').waitFor()
 
-  const pdf = process.env.RA_TEST_PDF
-  if (pdf) {
+  const pdf = process.env.RA_TEST_PDF ?? at('bananas.pdf')
+  if (!process.env.RA_TEST_PDF) {
+    const bytes = await app.evaluate(async ({ BrowserWindow }) => {
+      const page = new BrowserWindow({ show: false })
+      await page.loadURL(`data:text/html,<h1>Zzyzx unpublished local note</h1>${'<p>Bananas ripen faster in warm rooms than in cold ones.</p>'.repeat(60)}`)
+      const made = await page.webContents.printToPDF({})
+      page.destroy()
+      return made.toString('base64')
+    })
+    fs.writeFileSync(pdf, bytes, 'base64')
+  }
+  {
     await answer(app, pdf)
     // Keys and clicks pass through this process, so it must never be busy for long.
     await app.evaluate(() => {

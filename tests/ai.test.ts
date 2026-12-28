@@ -6,8 +6,8 @@ import path from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as ai from '../src/main/ai'
 import { apiModels } from '../src/main/services'
-import { addPdfs, createProject, removePaper, savePaper } from '../src/main/project'
-import { createFinder, indexPaper, papersToIndex } from '../src/main/search'
+import { addPdfs, createProject, loadPassages, removePaper, savePaper } from '../src/main/project'
+import { createFinder, finderOf, indexPaper, papersToIndex } from '../src/main/search'
 import type { Paper } from '../src/shared/types'
 
 let parent: string
@@ -128,6 +128,17 @@ describe('search', () => {
     expect((await find('Fruit is sweet', [], 5))[0].paperId).toBe(other.id)
     expect((await find('Wikipedia was used', [], 5))[0]).toMatchObject({ paperId: bert.id, page: 2 })
     expect((await find('Fruit is sweet', [bert.citeKey], 5)).every((p) => p.paperId === bert.id)).toBe(true)
+  })
+
+  it('is made once, and again when the papers change', async () => {
+    const before = (await loadPassages(dir)).filter(({ paperId }) => paperId === bert.id)
+    const first = await finderOf(dir, embed)
+    expect(await finderOf(dir, embed)).toBe(first)
+    await savePaper(dir, bert, [{ id: `${bert.id}:1:0`, paperId: bert.id, page: 1, text: 'Volcanoes erupt.' }])
+    const second = await finderOf(dir, embed)
+    expect(second).not.toBe(first)
+    expect((await second('volcanoes', [], 5))[0].text).toBe('Volcanoes erupt.')
+    await savePaper(dir, bert, before)
   })
 
   it('still finds words when the model fails later, and forgets removed papers', async () => {

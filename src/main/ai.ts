@@ -6,7 +6,7 @@ import type { AiAccount, AiChoice, AiModel, AiService, AiSettings, AiStatus, AiT
 import { askCli, inJson, isLimit } from './cli.ts'
 import { dataFile } from './data.ts'
 import { openProject, writeSafely } from './project.ts'
-import { createFinder } from './search.ts'
+import { finderOf } from './search.ts'
 import { addressOf, apiModels, listKeys, openRouterAccount, readKey, saveKey } from './services.ts'
 
 const PASSAGES_PER_SENTENCE = 8
@@ -443,7 +443,7 @@ export async function checkSentences(
   sentences: SentenceToCheck[],
   automatic: boolean
 ): Promise<Finding[]> {
-  const find = await createFinder(dir)
+  const find = await finderOf(dir)
   const found: Passage[][] = []
   for (const { text, cites } of sentences) found.push(await find(text, cites, PASSAGES_PER_SENTENCE))
   // Best passages of every sentence first, so that a full request leaves out only the weakest.
