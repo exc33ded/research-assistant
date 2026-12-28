@@ -9,37 +9,37 @@ An empty page.
 00:05.610 --> 00:06.969
 You bring the words.
 
-00:10.049 --> 00:11.949
+00:10.039 --> 00:11.949
 Your papers bring the sources.
 
-00:14.410 --> 00:16.910
+00:14.309 --> 00:16.910
 The AI asks the questions.
 
-00:17.149 --> 00:18.270
+00:17.189 --> 00:18.270
 And you decide.
 
-00:18.669 --> 00:20.250
+00:18.689 --> 00:20.250
 It never writes for you.
 
 00:20.449 --> 00:23.050
 Put it all together, and you get this.
 
-00:23.829 --> 00:25.690
+00:23.839 --> 00:25.730
 This is Research Assistant.
 
 00:25.730 --> 00:28.070
 So, let me show you how we work with it.
 
-00:28.489 --> 00:31.910
+00:28.489 --> 00:31.929
 I start a new paper, on speech translation,
 
-00:31.910 --> 00:34.990
+00:32.030 --> 00:34.969
 and I add three PDFs I've already read.
 
-00:35.109 --> 00:39.350
+00:35.109 --> 00:39.410
 It works out what each one is, and fills in the title, the authors,
 
-00:39.350 --> 00:40.850
+00:39.470 --> 00:40.850
 and the BibTeX.
 
 00:41.590 --> 00:43.850
@@ -48,101 +48,101 @@ And then, I just type.
 00:44.109 --> 00:45.969
 It feels like a normal document.
 
-00:46.109 --> 00:49.730
+00:46.070 --> 00:49.750
 There's no LaTeX on the screen, but the file underneath?
 
-00:49.790 --> 00:51.630
+00:49.790 --> 00:51.649
 That's real LaTeX.
 
-00:52.050 --> 00:55.770
-Here, I'm saying something about BERT, and I'm not citing anything.
+00:52.050 --> 00:56.190
+Here, I'm saying something about the Transformer, and I'm not citing anything.
 
-00:55.770 --> 00:57.550
+00:56.190 --> 00:57.950
 I just keep going.
 
-00:57.650 --> 01:00.750
+00:58.090 --> 01:01.070
 And, a little while later, there it is.
 
-01:00.850 --> 01:04.189
-It found the passage in the BERT paper, and cited it for me.
+01:01.230 --> 01:04.530
+It found the passage in the paper, and cited it for me.
 
-01:05.250 --> 01:09.289
+01:05.630 --> 01:09.689
 If I point at it, I get the page, and the exact quote.
 
-01:09.350 --> 01:13.089
+01:09.769 --> 01:13.469
 One click, and the PDF opens, right at that line.
 
-01:13.189 --> 01:15.329
+01:13.530 --> 01:15.729
 So I can always check it myself.
 
-01:16.470 --> 01:20.049
+01:16.850 --> 01:20.549
 I also mentioned GloVe, but I never added that paper.
 
-01:20.049 --> 01:21.969
+01:20.570 --> 01:22.349
 So it looked it up online.
 
-01:22.010 --> 01:25.789
+01:22.409 --> 01:26.189
 I can read what it's about, and then I cite it, or I ignore it.
 
-01:26.870 --> 01:31.530
+01:27.269 --> 01:31.929
 And this sentence, it says, is unclear.
 
-01:31.909 --> 01:33.530
+01:32.329 --> 01:33.890
 It tells me why.
 
-01:33.750 --> 01:35.709
+01:34.090 --> 01:36.109
 But it won't rewrite it.
 
-01:35.930 --> 01:37.689
+01:36.329 --> 01:38.089
 The writing stays mine.
 
-01:38.409 --> 01:41.429
+01:38.810 --> 01:41.829
 Formulas, I type the way I'd say them.
 
-01:41.609 --> 01:43.929
+01:42.010 --> 01:44.329
 Tables, I paste straight from Excel.
 
-01:44.230 --> 01:46.409
+01:44.570 --> 01:46.809
 And images, I just drop in.
 
-01:46.530 --> 01:48.509
+01:46.930 --> 01:48.909
 The numbering happens on its own.
 
-01:48.870 --> 01:52.209
+01:49.250 --> 01:52.589
 If I want a second opinion, I press Analyze.
 
-01:52.430 --> 01:54.730
+01:52.750 --> 01:55.130
 It tells me what a reader would take from my draft,
 
-01:54.730 --> 01:56.789
+01:55.130 --> 01:57.169
 and what I should look at again.
 
-01:57.909 --> 02:00.530
+01:58.310 --> 02:00.929
 If you know LaTeX, it's one click away.
 
-02:00.609 --> 02:01.849
+02:01.010 --> 02:02.250
 There's dark mode.
 
-02:01.969 --> 02:04.969
+02:02.329 --> 02:05.369
 There's a focus mode, for when you just want to write.
 
-02:05.130 --> 02:07.649
+02:05.530 --> 02:08.050
 And if you don't like red, pick another color.
 
-02:08.929 --> 02:13.930
+02:09.310 --> 02:14.289
 And when I'm done, I export it, for Overleaf, or for Word,
 
-02:13.989 --> 02:15.969
+02:14.289 --> 02:16.549
 with real Word citations.
 
-02:16.949 --> 02:20.370
-It's free, and it runs on your own computer.
+02:16.609 --> 02:18.569
+And I choose where to save it.
 
-02:20.629 --> 02:25.609
-One thing to know: the sentences it checks are sent to the AI model you choose.
+02:19.969 --> 02:20.909
+It's free.
 
-02:25.869 --> 02:26.989
-The link is below.
+02:20.909 --> 02:23.949
+To try it, just follow the link on the screen.
 
-02:27.209 --> 02:28.689
+02:23.949 --> 02:25.829
 Now go write your paper.
