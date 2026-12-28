@@ -3,7 +3,11 @@ import { expect, type Page, test } from '@playwright/test'
 
 const url = pathToFileURL('site/index.html').href
 /** 0 is the start and 1 the end. */
-const scroll = (page: Page, to: number) => page.evaluate((to) => scrollTo(0, (document.querySelector<HTMLElement>('.track')!.offsetHeight - innerHeight) * to), to)
+const scroll = (page: Page, to: number) => page.evaluate(async (to) => {
+  scrollTo(0, (document.querySelector<HTMLElement>('.track')!.offsetHeight - innerHeight) * to)
+  // The page starts to move only in the next frames.
+  for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+}, to)
 
 test('the website writes the paper on the way down and takes it back on the way up', async ({ page }) => {
   const errors: string[] = []
@@ -96,18 +100,184 @@ test('the AI knocks the paper once, by the clock and not by the scroll', async (
   expect(await page.evaluate(() => (window as unknown as { knocked?: boolean }).knocked ?? false)).toBe(false)
 })
 
-test('the demo page plays the video with its subtitles', async ({ page }) => {
+test('a mark or a citation opens its card, with a link to the paper', async ({ page, context }) => {
+  await page.goto(url)
+  await scroll(page, 0.99)
+  const card = (text: string) => page.locator('.remark', { hasText: text })
+  await expect(page.locator('.piece.review')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
+  await expect(card('Reactive Writers')).toBeHidden()
+  await scroll(page, 8.25 / 16.8)
+  await page.waitForFunction(() => !document.querySelector('.is-moving'))
+  const cite = page.locator('.cite').last()
+  await cite.hover()
+  await expect(card('Sentence-BERT')).toBeVisible()
+  // The mouse can move on to the card without losing it.
+  const link = card('Sentence-BERT').getByRole('link', { includeHidden: true })
+  await link.hover()
+  await page.waitForTimeout(400)
+  await expect(link).toHaveAttribute('href', 'https://arxiv.org/abs/1908.10084')
+  await expect(card('Sentence-BERT')).toBeVisible()
+  await page.mouse.move(5, 400)
+  await expect(card('Sentence-BERT')).toBeHidden()
+  await context.route('https://arxiv.org/**', (route) => route.fulfill({ body: 'arXiv' }))
+  const opened = page.waitForEvent('popup')
+  await cite.click()
+  const paper = await opened
+  expect(paper.url()).toBe('https://arxiv.org/abs/1908.10084')
+  // A page in the background does not move.
+  await paper.close()
+  await page.bringToFront()
+
+  await scroll(page, 10.72 / 16.8)
+  await page.waitForFunction(() => !document.querySelector('.is-moving'))
+  await expect(card('Needs a source')).toBeHidden()
+  await page.locator('.sign.uncited').hover()
+  await expect(card('Needs a source').getByText('Look for a source')).toBeVisible()
+})
+
+test('at the end, the editor of the app can be tried out', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', ({ message }) => errors.push(message))
+  await page.goto(url)
+  await scroll(page, 0.98)
+  const frame = page.locator('iframe.editor')
+  // The page plays the whole story up to here first.
+  await expect(frame).toHaveCSS('opacity', '1', { timeout: 20_000 })
+  const editor = page.frameLocator('iframe.editor')
+  const draft = editor.getByRole('textbox', { name: 'Paper draft' })
+  await expect(draft).toContainText('[Bhat 2026]')
+  // All of it is on the screen.
+  const { y, height } = (await frame.boundingBox())!
+  expect(y + height).toBeLessThanOrEqual(821)
+
+  // Before somebody writes, the wheel moves the page and not the draft.
+  await page.waitForFunction(() => !document.querySelector('.is-moving'))
+  await frame.hover()
+  const before = await page.evaluate(() => scrollY)
+  await page.mouse.wheel(0, -60)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(before)
+  await scroll(page, 1)
+  await page.waitForFunction(() => !document.querySelector('.is-moving'))
+
+  await draft.getByText('and the author decides').click()
+  // Writing gives the paper more room: the app moves up.
+  await expect.poll(async () => (await frame.boundingBox())!.y).toBeLessThan(140)
+  await page.waitForFunction(() => !document.querySelector('.is-moving'))
+  await page.keyboard.press('End')
+  await page.keyboard.type(' Mine')
+  await page.keyboard.press('Control+Shift+ArrowLeft')
+  await editor.getByRole('button', { name: 'Bold' }).click()
+  await expect(editor.getByRole('button', { name: 'Bold' })).toHaveAttribute('aria-pressed', 'true')
+  await editor.getByRole('button', { name: 'Insert', exact: true }).click()
+  await editor.locator('#insert-menu').getByRole('button', { name: /^Table/ }).first().click()
+  await editor.getByRole('dialog', { name: 'Table' }).locator('td input, th input, td textarea, th textarea').first().fill('BLEU')
+  await editor.getByRole('dialog', { name: 'Table' }).getByRole('button', { name: 'Insert' }).click()
+  await expect(draft).toContainText('BLEU')
+
+  // Much text scrolls inside it, with the cursor in view.
+  const scroller = editor.locator('.cm-scroller')
+  const top = () => scroller.evaluate((element) => element.scrollTop)
+  await draft.getByText('Most researchers check').click()
+  await page.keyboard.press('End')
+  for (let i = 0; i < 15; i++) {
+    await page.keyboard.insertText('One more paragraph.')
+    await page.keyboard.press('Enter')
+  }
+  await page.keyboard.insertText('The very end.')
+  await expect(draft.getByText('The very end.')).toBeInViewport()
+  expect(await top()).toBeGreaterThan(100)
+
+  // At the start of the draft the wheel stops. After a rest, it moves the page.
+  const at = () => page.evaluate(() => scrollY)
+  const end = await at()
+  const { x, y: frameTop, width } = (await frame.boundingBox())!
+  await page.mouse.move(x + width / 2, frameTop + 250)
+  for (let i = 0; i < 40 && (await top()) > 0; i++) await page.mouse.wheel(0, -200)
+  await expect.poll(top).toBe(0)
+  expect(await at()).toBe(end)
+  await page.waitForTimeout(500)
+  await page.mouse.wheel(0, -100)
+  await expect.poll(at).toBeLessThan(end)
+
+  // Escape leaves the draft, and the app goes back down.
+  await scroll(page, 1)
+  await draft.getByText('An Assistant').click()
+  await expect.poll(async () => (await frame.boundingBox())!.y).toBeLessThan(140)
+  await page.keyboard.press('Escape')
+  await expect.poll(async () => (await frame.boundingBox())!.y).toBeGreaterThan(200)
+  expect(errors).toEqual([])
+})
+
+test('the editor is also there when the page opens at its end, as after a refresh', async ({ page }) => {
+  await page.goto(url)
+  await scroll(page, 1)
+  await page.waitForFunction(() => !document.querySelector('.is-moving'))
+  await page.reload()
+  await expect(page.locator('iframe.editor')).toHaveCSS('opacity', '1', { timeout: 20_000 })
+})
+
+test('on a phone, a tap on a citation opens its card and stays on the page', async ({ browser }) => {
+  const page = await (await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })).newPage()
+  await page.goto(url)
+  await scroll(page, 8.25 / 16.8)
+  await page.waitForFunction(() => !document.querySelector('.is-moving'))
+  const card = page.locator('.remark', { hasText: 'Sentence-BERT' })
+  await page.locator('.cite').last().tap()
+  await expect(card).toBeVisible()
+  await page.waitForTimeout(400)
+  await expect(card).toBeVisible()
+  const { x, width } = (await card.boundingBox())!
+  expect(x >= 0 && x + width <= 390).toBe(true)
+  expect(page.context().pages()).toHaveLength(1)
+  await page.touchscreen.tap(20, 200)
+  await expect(card).toBeHidden()
+})
+
+test('the page turns into the demo, which plays with its subtitles, and comes back as it was', async ({ page }) => {
   // The browser blocks subtitles of a file opened directly, so the page is served here.
   await page.route('http://site.test/**', (route) => route.fulfill({ path: 'site' + new URL(route.request().url()).pathname }))
   await page.goto('http://site.test/index.html')
   await expect(page.locator('footer').getByRole('link', { name: 'My portfolio' })).toHaveAttribute('href', 'https://mohd-sarim.me/')
-  await page.getByRole('link', { name: 'Watch the demo' }).click()
-  const video = page.locator('video')
-  const state = () => video.evaluate(async (v: HTMLVideoElement) => {
+  // In the middle of a scroll: the page stands still under the film, and goes on afterwards.
+  await page.evaluate(async () => {
+    // With its fonts, the page starts anew.
+    await document.fonts.ready
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+    scrollTo(0, 4000)
+    for (let i = 0; i < 12; i++) await new Promise(requestAnimationFrame)
+    document.querySelector<HTMLElement>('a[href="demo.html"]')!.click()
+  })
+  await expect(page.locator('.stage')).toHaveClass(/is-moving/)
+  const feed = page.locator('.sheet .feed')
+  const place = () => feed.evaluate((element) => element.innerHTML)
+  const frozen = await place()
+  const at = await page.evaluate(() => scrollY)
+  await page.mouse.move(600, 400)
+  await page.mouse.wheel(0, 600)
+  const demo = page.getByRole('dialog', { name: 'See how it works' })
+  const video = demo.locator('video')
+  await expect(video).toBeVisible({ timeout: 15_000 })
+  expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false)
+  expect(await place()).toBe(frozen)
+  expect(await page.evaluate(() => scrollY)).toBe(at)
+  const state = () => page.locator('video').evaluate(async (v: HTMLVideoElement) => {
     v.textTracks[0].mode = 'showing'
     v.muted = true
     await v.play()
     return [v.currentTime > 0.2, v.duration > 140, (v.textTracks[0].cues?.length ?? 0) > 40]
   })
+  await expect.poll(state).toEqual([true, true, true])
+  await page.keyboard.press('Escape')
+  await expect(demo).toBeHidden()
+  expect(await page.locator('video').evaluate((v: HTMLVideoElement) => v.paused)).toBe(true)
+  expect(page.url()).toBe('http://site.test/index.html')
+  await page.waitForFunction(() => !document.querySelector('.is-moving'))
+  expect(await place()).not.toBe(frozen)
+  // Closing it while it still opens.
+  await page.getByRole('link', { name: 'Watch the demo' }).click()
+  await demo.getByRole('button', { name: 'Close' }).click()
+  await expect(demo).toBeHidden()
+  // For links from elsewhere, such as the README.
+  await page.goto('http://site.test/demo.html')
   await expect.poll(state).toEqual([true, true, true])
 })

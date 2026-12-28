@@ -10,6 +10,7 @@
 <link rel="preload" href="fonts/pagella-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script src="scroll.js" defer></script>
+<script src="demo.js" defer></script>
 <noscript><style>.track { display: none } .hidden { position: static; width: auto; height: auto; max-width: 40rem; clip-path: none; padding: 6rem clamp(1.25rem, 5vw, 5rem) } .hidden h2 { margin-top: 1.5em }</style></noscript>
 </head>
 <body id="top">
@@ -28,7 +29,7 @@
     <h2>Every word is yours.</h2>
     <p>Write as in any document. The app takes care of the LaTeX behind it.</p>
     <h2>Your sources fall into place.</h2>
-    <p>Add your PDFs. The app looks papers up in OpenAlex, arXiv and Semantic Scholar, and cites them where they belong.</p>
+    <p>Add your PDFs. The app looks papers up in OpenAlex, arXiv, Crossref, PubMed, Semantic Scholar and CORE, and cites them where they belong.</p>
     <h2>AI asks. You decide.</h2>
     <p>A question mark where a source is missing. An exclamation mark where a reader may get lost. Your sentences stay as you wrote them.</p>
     <h2>Bring your own AI.</h2>
@@ -44,8 +45,8 @@
         <div class="notes">
           <p>A writing app for research papers. The AI finds sources and asks questions. It never writes for you.</p>
           <p>Write as in any document. The app takes care of the LaTeX behind it.</p>
-          <p>Add your PDFs. The app looks papers up and cites them where they belong.</p>
-          <p>A “?” where a source is missing, a “!” where a reader may get lost. Your sentences stay as you wrote them.</p>
+          <p>Add your PDFs. The app looks papers up in six open databases and cites them where they belong. Try a citation: it opens.</p>
+          <p>A “?” where a source is missing, a “!” where a reader may get lost. Your sentences stay as you wrote them. Try the marks: they open.</p>
           <p>Run it on your own computer, or use the key or the plan you already have.</p>
         </div>
       </div>
@@ -57,10 +58,10 @@
           <p class="title" data-fall>An Assistant, Not a Writer</p>
           <p class="author" data-type="author">Research Assistant</p>
           <p class="heading" data-drop="intro"><span>1</span>Introduction</p>
-          <p data-type="first">When a tool offers its own sentences, much of a writer’s work turns into judging them<span class="slot cite">[Bhat 2026]</span>. Research Assistant never suggests text. It asks, and the author decides.</p>
-          <p data-type="second">Writers revise more precisely when each comment points to one place in the text<span class="slot cite">[Lou 2025]</span>. So every remark in the app belongs to one sentence. This makes it better.<span class="slot sign unclear">!</span></p>
+          <p data-type="first">When a tool offers its own sentences, much of a writer’s work turns into judging them<a class="slot cite" href="https://arxiv.org/abs/2603.10374" target="_blank" rel="noreferrer" tabindex="-1">[Bhat 2026]</a>. Research Assistant never suggests text. It asks, and the author decides.</p>
+          <p data-type="second">Writers revise more precisely when each comment points to one place in the text<a class="slot cite" href="https://arxiv.org/abs/2509.16128" target="_blank" rel="noreferrer" tabindex="-1">[Lou 2025]</a>. So every remark in the app belongs to one sentence. This makes it better.<span class="slot sign unclear">!</span></p>
           <p class="heading" data-drop="method"><span>2</span>Method</p>
-          <p data-type="third">A sentence can be turned into a vector, so that similar meanings lie close together<span class="slot cite">[Reimers 2019]</span>. The app searches the author’s papers by words and by meaning, and merges the two rankings:</p>
+          <p data-type="third">A sentence can be turned into a vector, so that similar meanings lie close together<a class="slot cite" href="https://arxiv.org/abs/1908.10084" target="_blank" rel="noreferrer" tabindex="-1">[Reimers 2019]</a>. The app searches the author’s papers by words and by meaning, and merges the two rankings:</p>
           <p class="formula" data-drop="formula"><i>s</i> = <span class="frac"><span>1</span><span>60 + <i>r</i><sub>words</sub></span></span> + <span class="frac"><span>1</span><span>60 + <i>r</i><sub>meaning</sub></span></span></p>
           <p data-type="last">Most researchers check their citations by hand.<span class="slot sign uncited">?</span></p>
         </div>
@@ -68,18 +69,21 @@
       </div>
 
       <svg class="lines over"></svg>
-      <ul class="nodes sources"><li>OpenAlex</li><li>arXiv</li><li>Semantic Scholar</li></ul>
+      <ul class="nodes sources"><li><a href="https://openalex.org" target="_blank" rel="noreferrer" tabindex="-1">OpenAlex</a></li><li><a href="https://arxiv.org" target="_blank" rel="noreferrer" tabindex="-1">arXiv</a></li><li><a href="https://www.semanticscholar.org" target="_blank" rel="noreferrer" tabindex="-1">Semantic Scholar</a></li></ul>
       <ul class="nodes plugs"><li>Ollama</li><li>Claude Code, Codex, OpenCode</li><li>Your API key</li></ul>
       <p class="flying"><b>Reactive Writers</b>Bhat et al., 2026</p>
       <p class="flying"><b>AnchoredAI</b>Lou et al., 2025</p>
       <p class="flying"><b>Sentence-BERT</b>Reimers and Gurevych, 2019</p>
       <p class="remark unclear"><b>Unclear</b>It is unclear what “it” refers to.</p>
-      <p class="remark uncited"><b>Needs a source</b>This is a claim about other people. Who found that?</p>
+      <p class="remark uncited"><b>Needs a source</b>This is a claim about other people. Who found that?<a href="https://www.semanticscholar.org/search?q=how%20researchers%20check%20citations" target="_blank" rel="noreferrer" tabindex="-1">Look for a source</a></p>
+      <p class="remark source"><b>Reactive Writers: How Co-Writing with AI Changes How We Engage with Ideas</b>Bhat et al., 2026<a href="https://arxiv.org/abs/2603.10374" target="_blank" rel="noreferrer" tabindex="-1">Read it on arXiv</a></p>
+      <p class="remark source"><b>AnchoredAI: Contextual Anchoring of AI Comments Improves Writer Agency and Ownership</b>Lou et al., 2025<a href="https://arxiv.org/abs/2509.16128" target="_blank" rel="noreferrer" tabindex="-1">Read it on arXiv</a></p>
+      <p class="remark source"><b>Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks</b>Reimers and Gurevych, 2019<a href="https://arxiv.org/abs/1908.10084" target="_blank" rel="noreferrer" tabindex="-1">Read it on arXiv</a></p>
 
       <div class="app"></div>
       <svg class="lines waves"></svg>
       <div class="finale"><p class="big">It was the app all along.</p></div>
-      <div class="finale"><p class="big">Take your paper with you.</p><p>LaTeX and BibTeX for Overleaf, or a Word document.</p><a class="download" href="https://github.com/exc33ded/research-assistant/releases/latest" tabindex="-1">Download</a></div>
+      <div class="finale"><p class="big">Take your paper with you.</p><p>LaTeX and BibTeX for Overleaf, or a Word document.<span class="try"> The editor below is real: click into the paper and write.</span></p><a class="download" href="https://github.com/exc33ded/research-assistant/releases/latest" tabindex="-1">Download</a></div>
 
       <p class="hint">Scroll to start writing
         <svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 2.5v11M3.5 9 8 13.5 12.5 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -92,6 +96,15 @@
   <h2>Hi, I’m Sarim.</h2>
   <p>I made Research Assistant. I’m a data scientist and an AI researcher from Aligarh, India. I study whether language models can be trusted with real work, and build the tools that put them to it.</p>
   <p class="links"><a href="https://mohd-sarim.me/">My portfolio</a> <a href="https://mohd-sarim.me/#contact">Write to me</a> <a href="https://github.com/exc33ded/research-assistant">The code on GitHub</a></p>
+  <p class="cited">The paper on this page cites <a href="https://arxiv.org/abs/2603.10374">Reactive Writers</a>, <a href="https://arxiv.org/abs/2509.16128">AnchoredAI</a> and <a href="https://arxiv.org/abs/1908.10084">Sentence-BERT</a>.</p>
 </footer>
+<!-- "Watch the demo" turns the page into the film. Without JavaScript, the link leads to demo.html. -->
+<dialog class="demo" aria-label="See how it works, in two and a half minutes">
+  <video src="demo.mp4" poster="demo-start.webp" controls playsinline preload="none">
+    <track kind="captions" src="demo.vtt" srclang="en" label="English">
+  </video>
+  <canvas></canvas>
+  <button class="close">Close</button>
+</dialog>
 </body>
 </html>

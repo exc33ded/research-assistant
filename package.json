@@ -1,6 +1,6 @@
 {
   "name": "research-assistant",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "description": "A writing app for research papers that cites from your own PDFs",
   "main": "out/main/index.js",
@@ -12,6 +12,7 @@
     "dev": "vite --config vite.web.config.ts --configLoader bundle --open",
     "electron": "electron-vite dev",
     "electron:build": "electron-vite build",
+    "site": "vite build --config vite.site.config.ts --configLoader bundle",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:app": "playwright test",

@@ -155,7 +155,18 @@ When you write about, say, GloVe and its paper is not in your project, the app l
 - **Ignore** hides that paper for good.
 - Or leave it, and it stays in the **Review** list.
 
-Only the title is sent. Under **Settings**, **Papers**, choose where the app looks: OpenAlex, arXiv or Semantic Scholar. All are free, and you can add a key of your own for more searches a day.
+Only the title is sent. Under **Settings**, **Papers**, choose where the app looks:
+
+| Database | Good for | Key |
+| --- | --- | --- |
+| OpenAlex | all fields | optional, for more searches a day |
+| arXiv | the newest papers in physics, mathematics and computer science | none |
+| Crossref | most published papers with a DOI | none |
+| PubMed | medicine and biology | optional |
+| Semantic Scholar | all fields, above all computer science and biology | optional, but without one it is often too busy |
+| CORE | open-access papers from universities | free, and needed in practice: without one it mostly refuses |
+
+All are free. The first three are on at first. If you saved these settings in an older version, turn on the new ones yourself. The app asks them one after the other, and stops when it has found enough.
 
 Changing only punctuation, spaces or capitals never uses a request.
 

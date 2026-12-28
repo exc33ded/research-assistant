@@ -1,0 +1,14 @@
+/* In the app, the workspace gives the editor its height. Here it fills its frame, and the draft scrolls inside. */
+.editor {
+  height: 100%;
+}
+
+.tex-editor {
+  flex: 1;
+}
+
+/* At its ends, the page around it stays where it is. */
+.cm-scroller,
+.menu {
+  overscroll-behavior: contain;
+}

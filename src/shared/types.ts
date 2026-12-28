@@ -87,7 +87,7 @@ export interface Work {
   doi: string
   arxivId: string
   url: string
-  source: 'OpenAlex' | 'arXiv' | 'Semantic Scholar'
+  source: 'OpenAlex' | 'arXiv' | 'Crossref' | 'PubMed' | 'Semantic Scholar' | 'CORE'
 }
 
 /** A work in a list of search results. */
@@ -100,12 +100,17 @@ export interface FoundWork extends Work {
 export interface LookupSettings {
   openAlex: boolean
   arxiv: boolean
+  crossref: boolean
+  pubmed: boolean
   semanticScholar: boolean
+  core: boolean
 }
 
 export interface LookupKeys {
   openAlex?: string
+  pubmed?: string
   semanticScholar?: string
+  core?: string
 }
 
 export interface LookupStatus {

@@ -1,16 +1,15 @@
 import { existsSync } from 'node:fs'
 import * as fs from 'node:fs/promises'
+import type { LookupKeys } from '../shared/types.ts'
 import { dataFile } from './data.ts'
 import { writeSafely } from './project.ts'
 
 /** Keys the user has added in the app. */
-interface Keys {
+interface Keys extends LookupKeys {
   /** For OpenRouter. */
   key?: string
   /** For other AI services, by their address. */
   services?: Record<string, string>
-  openAlex?: string
-  semanticScholar?: string
 }
 
 interface Cipher {

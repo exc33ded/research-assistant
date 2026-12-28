@@ -39,6 +39,8 @@ const PIECES = {
   bar: { box: [240, 0, 790, 127], when: [13.95, 14.45], turn: 9 },
   review: { box: [1030, 0, 330, 820], when: [14.2, 14.7], turn: 26 }
 }
+/** The real editor takes the place of the picture in the middle, below the first row of buttons. It is loaded a little before. */
+const EDITOR = { load: 12, show: [14.75, 14.9], box: [240, 50, 790, 770] }
 const EXPORT = { lower: [15.2, 15.8], files: 15.8 }
 const END = 16.8
 /** Where the pictures for people without movement are taken: the end of each scene. */
@@ -86,8 +88,8 @@ function show(element, opacity) {
   element.classList.toggle('is-off', opacity <= 0)
 }
 
-/** Gets a stage ready, and returns what draws it at a moment. That returns whether it has come to rest. */
-function prepare(stage) {
+/** Gets a stage ready, and returns what draws it at a moment. That returns whether it has come to rest. `redraw` asks for that. The editor is loaded from the moment `editorFrom` on. */
+function prepare(stage, redraw, editorFrom) {
   const find = (selector) => [...stage.querySelectorAll(selector)]
   const one = (selector) => stage.querySelector(selector)
   const [line, sheet, feed, hint, words, ai, app, files, title] =
@@ -171,6 +173,63 @@ function prepare(stage) {
       return echo
     })
   }))
+  // The visitor can point at a mark or a citation to open its card. The marks also open by themselves, once, while scrolling.
+  const tips = [...signs, ...cites].map((anchor, i) => ({ anchor, card: remarks[i], when: REMARKS[i] }))
+  let pointed = null
+  let leaving = 0
+  const point = (tip) => {
+    clearTimeout(leaving)
+    if (tip === pointed) return
+    if (tip?.card.classList.contains('is-off')) tip.card.animate([{ opacity: 0 }, {}], 150)
+    pointed = tip
+    redraw()
+  }
+  for (const tip of tips) {
+    for (const element of [tip.anchor, tip.card]) {
+      element.addEventListener('pointerenter', () => point(tip))
+      // Time to move from the mark to its card. A finger that is lifted has not left.
+      element.addEventListener('pointerleave', ({ pointerType }) => {
+        if (pointerType !== 'touch') leaving = setTimeout(point, 250, null)
+      })
+    }
+  }
+  let isTouch = false
+  addEventListener('pointerdown', ({ target, pointerType }) => {
+    isTouch = pointerType === 'touch'
+    if (!tips.some(({ anchor, card }) => anchor.contains(target) || card.contains(target))) point(null)
+  })
+  // A finger cannot point first, so its tap only opens the card, which has the link too.
+  for (const cite of cites) cite.addEventListener('click', (event) => isTouch && event.preventDefault())
+
+  let editor = null
+  let isEditorReady = false
+  /** While somebody writes, the app moves up to the top of the screen, to give the paper more room. From 0 to 1. */
+  let isWriting = false
+  let raised = 0
+  function setWriting(is) {
+    if (is === isWriting) return
+    isWriting = is
+    redraw()
+  }
+  function loadEditor() {
+    editor = Object.assign(document.createElement('iframe'), { className: 'editor is-off', src: 'editor.html', title: 'The editor of the app, to try out' })
+    // Everything else here is told in the text for screen readers. The editor is not.
+    for (const child of stage.children) child.setAttribute('aria-hidden', true)
+    stage.removeAttribute('aria-hidden')
+    app.after(editor)
+    addEventListener('message', ({ source, data }) => {
+      if (source !== editor.contentWindow) return
+      if (data === 'ready') {
+        isEditorReady = true
+        redraw()
+      } else if (data === 'used') setWriting(document.activeElement === editor)
+      else if (data === 'done') editor.blur()
+      else if (data.wheel) scrollBy(0, data.wheel)
+    })
+    // The page gets the focus back when the visitor clicks next to the editor.
+    addEventListener('focus', () => setWriting(isWriting && document.activeElement === editor))
+  }
+
   let before = Infinity
   let clock = 0
 
@@ -293,6 +352,14 @@ function prepare(stage) {
 
     // ---- The paper becomes the middle of the app ----
     const box = appBox(at, wide, high)
+    if (isWriting && at < EDITOR.show[1]) {
+      isWriting = false
+      editor.blur()
+    }
+    const wanted = Number(isWriting)
+    raised = isStill || Math.abs(wanted - raised) < 0.004 ? wanted : raised + (wanted - raised) * 0.16
+    // Not higher than it has to be to be seen whole.
+    box.y = mix(box.y, Math.min(box.y, Math.max(box.top - 12, high - 24 - box.h)), raised)
     const [mx, my, mw, mh] = MIDDLE.map((value) => (value / PICTURE[0]) * box.w)
     const go = soft(part(at, REVEAL.sheet))
     const size = mix(1, mw / sheet.offsetWidth, go)
@@ -315,6 +382,20 @@ function prepare(stage) {
       element.style.boxShadow = t === 1 ? 'none' : ''
       const from = box.y + element.offsetTop + element.offsetHeight + 80
       element.style.transform = `translateY(${-from * (1 - hit(t))}px) rotate(${turn * (1 - hit(t))}deg)`
+    }
+
+    // On a phone it would be too small to write in.
+    const canWrite = !isTall.matches && wide >= 900
+    if (canWrite && !editor && at >= editorFrom) loadEditor()
+    if (editor) {
+      const scale = box.w / PICTURE[0]
+      const [left, top, w, h] = EDITOR.box
+      const y = box.y + top * scale
+      // Only as high as what can be seen, so that the cursor is never below the screen.
+      editor.style.width = `${w}px`
+      editor.style.height = `${Math.min(h, Math.max(0, high - y) / scale)}px`
+      editor.style.transform = `translate(${box.x + left * scale + knock[0]}px, ${y + knock[1]}px) scale(${scale})`
+      show(editor, canWrite && isEditorReady ? part(at, EDITOR.show) : 0)
     }
 
     // ---- Everything below is placed on the stage by where the paper is now ----
@@ -412,15 +493,19 @@ function prepare(stage) {
       })
     }
 
-    remarks.forEach((remark, i) => {
-      const [from, to] = REMARKS[i]
-      const t = soft(part(at, [from + 0.2, from + 0.32])) - part(at, [to, to + 0.1])
-      show(remark, t)
-      if (!t) return
-      const sign = rect(signs[i])
-      const left = clamp(sign.x + sign.w / 2 - remark.offsetWidth / 2, Math.max(8, paper.x + 12), paper.x + paper.w - remark.offsetWidth - 12)
-      remark.style.transform = `translate(${left}px, ${sign.y + sign.h + 10}px) scale(${mix(0.9, 1, t)})`
-    })
+    // Scrolled back to before it was there.
+    if (!pointed?.anchor.offsetWidth) pointed = null
+    for (const tip of tips) {
+      const { anchor, card, when } = tip
+      const t = pointed ? Number(tip === pointed) : when ? soft(part(at, [when[0] + 0.2, when[0] + 0.32])) - part(at, [when[1], when[1] + 0.1]) : 0
+      show(card, t)
+      if (!t) continue
+      const mark = rect(anchor)
+      const { offsetWidth: w, offsetHeight: h } = card
+      const left = Math.max(8, clamp(mark.x + mark.w / 2 - w / 2, paper.x + 12, paper.x + paper.w - w - 12))
+      const under = mark.y + mark.h + 10
+      card.style.transform = `translate(${left}px, ${under + h > high - 8 ? mark.y - h - 10 : under}px) scale(${mix(0.9, 1, t)})`
+    }
 
     // ---- The end ----
     const lower = part(at, EXPORT.lower)
@@ -428,7 +513,7 @@ function prepare(stage) {
       const t = i ? part(at, [EXPORT.lower[0] + 0.35, EXPORT.lower[1]]) : part(at, REVEAL.line) - part(at, [EXPORT.lower[0], EXPORT.lower[0] + 0.15])
       finale.style.transform = `translate(${Math.max(box.x, wide * 0.05)}px, ${box.top + 14 * (1 - t)}px)`
       finale.style.maxWidth = `${Math.min(box.w, wide * 0.9)}px`
-      show(finale, t)
+      show(finale, t * (1 - raised))
     })
     // They come up from behind the app.
     files.style.width = `${box.w - 24}px`
@@ -437,9 +522,9 @@ function prepare(stage) {
       const t = part(at, [EXPORT.files + i * 0.12, EXPORT.files + i * 0.12 + 0.35])
       const out = 1 - (1 - t) ** 3
       file.style.transform = `translateY(${-out * file.offsetHeight * 0.8}px) rotate(${(i - 1) * 4 * out}deg)`
-      show(file, lower === 1 && t ? 1 : 0)
+      show(file, lower === 1 && t ? 1 - raised : 0)
     })
-    return lift === goal && hits.every(({ since }) => since === KNOCK)
+    return lift === goal && raised === wanted && hits.every(({ since }) => since === KNOCK)
   }
 }
 
@@ -452,13 +537,13 @@ if (isStill.matches) {
   const stages = STILLS.map(() => stage.cloneNode(true))
   track.style.height = 'auto'
   track.replaceChildren(...stages)
-  const draws = stages.map(prepare)
+  const draws = stages.map((stage) => prepare(stage, () => drawAll(), END))
   const drawAll = () => draws.forEach((draw, i) => draw(STILLS[i], true))
   drawAll()
   addEventListener('resize', drawAll)
   document.fonts.ready.then(drawAll)
 } else {
-  const draw = prepare(stage)
+  const draw = prepare(stage, () => wake(), EDITOR.load)
   track.style.setProperty('--screens', END + 1)
   let shown = -1
   let running = false
@@ -466,6 +551,11 @@ if (isStill.matches) {
   const wanted = () => clamp(scrollY / length()) * END
   /** A mouse wheel moves in jumps, so the picture follows a little later. */
   function follow() {
+    // Under the demo the page stands still, so that its letters can fly from where they are. Closing it wakes this again.
+    if (document.querySelector('dialog[open]')) {
+      running = false
+      return
+    }
     const goal = wanted()
     const isFirst = shown < 0
     shown = isFirst || Math.abs(goal - shown) < 0.002 ? goal : shown + (goal - shown) * 0.16

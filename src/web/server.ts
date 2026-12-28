@@ -69,11 +69,7 @@ const methods: Record<string, (...args: unknown[]) => Promise<unknown>> = {
   lookupStatus: () => lookup.lookupStatus(),
   async saveLookup(settings, keys) {
     if (!lookup.isLookupSettings(settings)) throw new Error('These settings are not valid.')
-    const { openAlex, semanticScholar } = (keys ?? {}) as Record<string, unknown>
-    return lookup.saveLookup(settings, {
-      ...(openAlex !== undefined && { openAlex: text(openAlex) }),
-      ...(semanticScholar !== undefined && { semanticScholar: text(semanticScholar) })
-    })
+    return lookup.saveLookup(settings, lookup.readLookupKeys(keys))
   },
   async savePaper(dir, paper, passages) {
     if (!project.isPaper(paper)) throw new Error('The paper details are not valid.')

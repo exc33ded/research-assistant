@@ -16,7 +16,7 @@ export default defineConfig({
   globalTeardown: './tests/teardown.ts',
   use: { baseURL: 'http://127.0.0.1:5181', channel: 'msedge', viewport: { width: 1360, height: 820 } },
   webServer: {
-    command: 'npm run build && npm run serve',
+    command: 'npm run site && npm run build && npm run serve',
     url: 'http://127.0.0.1:5181',
     env: {
       PORT: '5181',

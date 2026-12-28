@@ -48,7 +48,7 @@ Add or drop PDFs, and the app looks up their titles, authors and BibTeX (using a
 
 The side bar has a box for the papers **on this computer**, which are your PDFs, and one for those **found online**, which have no PDF. The search field looks through both.
 
-Press **Find online** to add a paper without its PDF. Type a title, an author or a topic, or paste a DOI or an arXiv link, and pick from the list.
+Press **Find online** to add a paper without its PDF. Type a title, an author or a topic, or paste a DOI or an arXiv link, and pick from the list. The app can search OpenAlex, arXiv, Crossref, PubMed, Semantic Scholar and CORE. You choose which under **Settings**, **Papers**.
 
 ![Finding a paper online: type a few words, and add the ones you want](docs/screenshots/find.png)
 
