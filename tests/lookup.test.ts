@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readKeys, saveKeys, useCipher } from '../src/main/keys'
-import { addWork, findWork, isWork, lookupStatus, saveLookup, searchWorks } from '../src/main/lookup'
+import { addWork, findWork, isWork, lookupStatus, readLookupKeys, saveLookup, searchWorks } from '../src/main/lookup'
 import { createProject } from '../src/main/project'
 import type { Work } from '../src/shared/types'
 
@@ -27,7 +27,9 @@ const openAlex = (title: string, cited: number, doi: string | null, abstract: Re
   authorships: [{ author: { display_name: 'Ada Example' } }]
 })
 const TITLE = 'Attention Is All You Need'
-const ALL = { openAlex: true, arxiv: true, semanticScholar: true }
+const NONE = { openAlex: false, arxiv: false, crossref: false, pubmed: false, semanticScholar: false, core: false }
+const ALL = { ...NONE, openAlex: true, arxiv: true, semanticScholar: true }
+const NO_CROSSREF = { 'api.crossref.org': { message: { items: [] } } }
 
 /** Answers by the start of the address, and notes what was asked. */
 function web(answers: Record<string, unknown>) {
@@ -62,7 +64,7 @@ describe('finding a work', () => {
   })
   it('knows a paper by the part after the colon, but not by a short one', async () => {
     const glove = 'GloVe: Global Vectors for Word Representation'
-    const { fetchFn } = web({ 'api.openalex.org': { results: [openAlex(glove, 30_000, 'https://doi.org/10.3115/v1/d14-1162'), openAlex('Vision: A Survey', 5, 'https://doi.org/10.1/y')] }, 'export.arxiv.org': '<feed></feed>' })
+    const { fetchFn } = web({ 'api.openalex.org': { results: [openAlex(glove, 30_000, 'https://doi.org/10.3115/v1/d14-1162'), openAlex('Vision: A Survey', 5, 'https://doi.org/10.1/y')] }, 'export.arxiv.org': '<feed></feed>', ...NO_CROSSREF })
     expect((await findWork('Global Vectors for Word Representation', fetchFn))?.title).toBe(glove)
     expect(await findWork('Vectors for Word Representation', fetchFn)).toBeNull()
     expect(await findWork('A Survey', fetchFn)).toBeNull()
@@ -84,7 +86,7 @@ describe('finding a work', () => {
     vi.useRealTimers()
   })
   it('asks nobody when all are turned off', async () => {
-    await saveLookup({ openAlex: false, arxiv: false, semanticScholar: false }, {})
+    await saveLookup(NONE, {})
     const { asked, fetchFn } = web({})
     await expect(findWork(TITLE, fetchFn)).rejects.toThrow('turned off')
     expect(asked).toEqual([])
@@ -112,10 +114,77 @@ describe('searching', () => {
   })
 
   it('tells nothing found from nobody answering', async () => {
-    await saveLookup({ ...ALL, arxiv: false, semanticScholar: false }, {})
+    await saveLookup({ ...NONE, openAlex: true }, {})
     expect(await searchWorks('nothing', web({ 'api.openalex.org': { results: [] } }).fetchFn)).toEqual([])
-    await saveLookup({ openAlex: false, arxiv: false, semanticScholar: false }, {})
+    await saveLookup(NONE, {})
     await expect(searchWorks('nothing', web({}).fetchFn)).rejects.toThrow('turned off')
+  })
+})
+
+describe('Crossref, PubMed and CORE', () => {
+  const crossref = (title: string, cited: number, more = {}) => ({ DOI: '10.1/' + title.length, title: [title], author: [{ given: 'Ada', family: 'Example' }], issued: { 'date-parts': [[2014]] }, 'is-referenced-by-count': cited, ...more })
+
+  it('finds a title in Crossref, with its subtitle and a plain abstract', async () => {
+    await saveLookup({ ...NONE, crossref: true }, {})
+    const abstract = '<jats:title>Abstract</jats:title><jats:p>We count &lt;b&gt; words.</jats:p><jats:p>It works.</jats:p>'
+    const { fetchFn } = web({ 'api.crossref.org': { message: { items: [crossref('Glove', 19_320, { DOI: '10.3115/v1/d14-1162', subtitle: ['Global Vectors for Word Representation'], abstract })] } } })
+    expect(await findWork('GloVe: Global Vectors for Word Representation', fetchFn)).toMatchObject({
+      title: 'Glove: Global Vectors for Word Representation', authors: ['Ada Example'], year: '2014', doi: '10.3115/v1/d14-1162', url: 'https://doi.org/10.3115/v1/d14-1162', source: 'Crossref',
+      abstract: expect.stringMatching(/^We count.*words\. It works\.$/)
+    })
+  })
+
+  it('leaves out what Crossref only offers because it has nothing better', async () => {
+    await saveLookup({ ...NONE, crossref: true }, {})
+    const { fetchFn } = web({ 'api.crossref.org': { message: { items: [crossref('Word Count', 90_000), crossref('Word Vectors, Again', 3)] } } })
+    expect((await searchWorks('word vectors example 2014', fetchFn)).map(({ title }) => title)).toEqual(['Word Vectors, Again'])
+  })
+
+  it('tells a DOI that Crossref does not know from Crossref not answering', async () => {
+    await saveLookup({ ...NONE, crossref: true }, {})
+    expect(await searchWorks('10.1000/known', web({ 'works/10.1000/known': { message: crossref('Known', 1) } }).fetchFn)).toHaveLength(1)
+    expect(await searchWorks('10.1000/unknown', web({ 'api.crossref.org': 404 }).fetchFn)).toEqual([])
+    await expect(searchWorks('10.1000/unknown', web({ 'api.crossref.org': 503 }).fetchFn)).rejects.toThrow('could not be reached')
+  })
+
+  it('reads PubMed, and not the works that an article cites', async () => {
+    await saveLookup({ ...NONE, pubmed: true }, { })
+    await saveKeys({ pubmed: 'ncbi-key-1' })
+    const xml = `<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID Version="1">31452104</PMID><Article><Journal><JournalIssue><PubDate><MedlineDate>2019 Jan-Feb</MedlineDate></PubDate></JournalIssue></Journal>
+      <ArticleTitle>Docking of <i>E. coli</i>.</ArticleTitle><Abstract><AbstractText Label="AIM">We dock.</AbstractText><AbstractText Label="RESULTS">It fits.</AbstractText></Abstract>
+      <AuthorList CompleteYN="Y"><Author ValidYN="Y"><LastName>Ferr&#xe3;o</LastName><ForeName>Ana</ForeName></Author><Author ValidYN="Y"><CollectiveName>The Docking Group</CollectiveName></Author></AuthorList></Article></MedlineCitation>
+      <PubmedData><ReferenceList><Reference><ArticleIdList><ArticleId IdType="doi">10.9/wrong</ArticleId></ArticleIdList></Reference></ReferenceList><ArticleIdList><ArticleId IdType="doi">10.1007/978-1</ArticleId></ArticleIdList></PubmedData></PubmedArticle></PubmedArticleSet>`
+    const { asked, fetchFn } = web({ 'esearch.fcgi': { esearchresult: { idlist: ['31452104'] } }, 'efetch.fcgi': xml })
+    expect(await findWork('Docking of E. coli', fetchFn)).toEqual({
+      title: 'Docking of E. coli', authors: ['Ana Ferrão', 'The Docking Group'], year: '2019', abstract: 'We dock. It fits.', doi: '10.1007/978-1', arxivId: '',
+      url: 'https://doi.org/10.1007/978-1', source: 'PubMed'
+    })
+    expect(new URL(asked[0].url).searchParams.get('term')).toBe('docking of e coli[ti]')
+    expect(asked.every(({ url }) => new URL(url).searchParams.get('api_key') === 'ncbi-key-1')).toBe(true)
+    expect(await searchWorks('nothing', web({ 'esearch.fcgi': { esearchresult: { idlist: [] } } }).fetchFn)).toEqual([])
+  })
+
+  it('reads CORE, and sends its key as a header', async () => {
+    await saveLookup({ ...NONE, core: true }, {})
+    await saveKeys({ core: 'core-key-1' })
+    const work = { id: 7, title: TITLE, authors: [{ name: 'Vaswani, Ashish' }, { name: 'Noam Shazeer' }], yearPublished: 2017, abstract: null, doi: null, arxivId: null, citationCount: null }
+    const { asked, fetchFn } = web({ 'api.core.ac.uk': { results: [work] } })
+    expect(await findWork(TITLE, fetchFn)).toEqual({ title: TITLE, authors: ['Ashish Vaswani', 'Noam Shazeer'], year: '2017', abstract: '', doi: '', arxivId: '', url: 'https://core.ac.uk/works/7', source: 'CORE' })
+    expect(asked[0].headers.Authorization).toBe('Bearer core-key-1')
+  })
+
+  it('keeps the choices of an older version, and turns nothing on that it did not have', async () => {
+    expect((await lookupStatus()).settings).toMatchObject({ crossref: true, pubmed: false, core: false })
+    await fs.mkdir(path.join(parent, 'data'), { recursive: true })
+    await fs.writeFile(path.join(parent, 'data', 'lookup.json'), '{"openAlex":false,"arxiv":true,"semanticScholar":true}')
+    expect((await lookupStatus()).settings).toEqual({ ...NONE, arxiv: true, semanticScholar: true })
+  })
+
+  it('refuses a wrong PubMed key, and takes keys only for databases it knows', async () => {
+    vi.stubGlobal('fetch', web({ 'eutils.ncbi.nlm.nih.gov': 400 }).fetchFn)
+    await expect(saveLookup({ ...NONE, pubmed: true }, { pubmed: 'wrong-key-1' })).rejects.toThrow('PubMed did not accept this key')
+    expect(readLookupKeys({ core: 'a', other: 'b' })).toEqual({ core: 'a' })
+    expect(() => readLookupKeys({ core: 1 })).toThrow()
   })
 })
 
@@ -154,7 +223,7 @@ describe('keys', () => {
     vi.stubGlobal('fetch', fetchFn)
     await expect(saveLookup(ALL, { semanticScholar: 'wrong-key-1' })).rejects.toThrow('Semantic Scholar did not accept this key')
     expect((await lookupStatus()).settings.semanticScholar).toBe(false)
-    expect(await saveLookup({ openAlex: true, arxiv: false, semanticScholar: false }, { openAlex: ' good-key-1234 ' })).toMatchObject({ keyEnds: { openAlex: '1234', semanticScholar: '' } })
+    expect(await saveLookup({ ...NONE, openAlex: true }, { openAlex: ' good-key-1234 ' })).toMatchObject({ keyEnds: { openAlex: '1234', semanticScholar: '' } })
     asked.length = 0
     await findWork('Something', fetchFn)
     expect(asked[0].headers.Authorization).toBe('Bearer good-key-1234')

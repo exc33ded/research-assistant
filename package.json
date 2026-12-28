@@ -12,6 +12,7 @@
     "dev": "vite --config vite.web.config.ts --configLoader bundle --open",
     "electron": "electron-vite dev",
     "electron:build": "electron-vite build",
+    "site": "vite build --config vite.site.config.ts --configLoader bundle",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:app": "playwright test",

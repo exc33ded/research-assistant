@@ -167,17 +167,26 @@ updated: technical/backend/search.md, technical/backend/storage.md, technical/fr
 == 2026-12-27 e428636  online search with a list of results
 updated: technical/backend/paper-lookup.md, technical/frontend/workspace.md, non-technical/using-the-app.md
 
-== 2026-12-28 checks  many papers, and checks for pull requests
-updated: technical/backend/search.md, technical/frontend/workspace.md, non-technical/using-the-app.md, README.md
-
-== 2026-12-28 video  new demo video
+== 2026-12-28 46da361  new demo video
 updated: README.md
+
+== 2026-12-28 3f13f97  many papers, and checks for pull requests
+updated: technical/backend/search.md, technical/frontend/workspace.md, non-technical/using-the-app.md, README.md
 
 == 2026-12-28 guide  how to contribute
 updated: README.md, CONTRIBUTING.md (new)
 
-== 2026-12-28 licenses  two licenses, AGPL-3.0 or commercial, and a contributor agreement
+== 2026-12-28 cf412a8  commits: sync point "guide" is not a commit, compared from 3f13f97; two licenses, AGPL-3.0 or commercial, and a contributor agreement
 updated: technical/backend/connections.md, README.md, CONTRIBUTING.md
 
-== 2026-12-28 license-note  the settings show the license
+== 2026-12-28 6b939f2  the settings show the license
 updated: technical/frontend/look.md, non-technical/using-the-app.md
+
+== 2026-12-28 2fe947a  three more paper databases, and an interactive website
+updated: technical/backend/paper-lookup.md, non-technical/using-the-app.md, README.md, PRODUCT.md, plot.md
+
+== 2026-12-28 8f828e1  the website shows the real editor
+updated: plot.md
+
+== 2026-12-28 935e1ca  the demo opens out of the letters of the page
+updated: plot.md

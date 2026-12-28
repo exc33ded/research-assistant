@@ -124,11 +124,7 @@ export function registerIpc(win: BrowserWindow): void {
     lookupStatus: () => lookup.lookupStatus(),
     async saveLookup(settings, keys) {
       if (!lookup.isLookupSettings(settings)) throw new Error('These settings are not valid.')
-      const { openAlex, semanticScholar } = (keys ?? {}) as Record<string, unknown>
-      return lookup.saveLookup(settings, {
-        ...(openAlex !== undefined && { openAlex: text(openAlex) }),
-        ...(semanticScholar !== undefined && { semanticScholar: text(semanticScholar) })
-      })
+      return lookup.saveLookup(settings, lookup.readLookupKeys(keys))
     },
 
     savePaper(dir, paper, passages) {

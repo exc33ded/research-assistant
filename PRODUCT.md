@@ -20,7 +20,7 @@ An assistant, not a writer: the AI finds sources and asks questions, and never w
 
 ## Capabilities and Constraints
 
-- Looks up papers in OpenAlex, arXiv, Semantic Scholar and Crossref.
+- Looks up papers in OpenAlex, arXiv, Crossref, PubMed, Semantic Scholar and CORE.
 - The user chooses the AI: a program on their computer, a service with their own key, or a local model such as Ollama. Writing, citing by hand, spelling and exporting work without AI.
 - Runs in the browser with Node.js. There is no installer, and the desktop version is unfinished.
 - There is no preview of the finished pages.

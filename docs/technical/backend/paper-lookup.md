@@ -27,7 +27,16 @@ Requests to each database run one at a time with a pause between them. They cont
 |---|---|---|
 | OpenAlex | about 100 searches a day, shared by everyone on the same network | about 1,000 a day |
 | arXiv | free | |
+| Crossref | free, one search a second, and an answer takes about 6 seconds | |
+| PubMed, off at first | three requests a second | ten a second |
 | Semantic Scholar, off at first | refuses many requests | more reliable |
+| CORE, off at first | 100 searches a day by its documentation, but on 2026-12-28 it refused every one. The code follows the documentation and has not seen a real answer yet | 1,000 a day |
+
+Databases that are not in `lookup.json` yet, because it was saved by an older version, stay off. `readLookupKeys` takes the keys from the window, for both versions of the app.
+
+- Crossref always answers with something, so `searchWorks` keeps only works that have every word of the search (`hasAll`).
+- PubMed needs two requests: one for the numbers of the articles, and one for their details as XML. It accepts its key only in the address.
+- Neither PubMed nor arXiv says how often a work is cited.
 
 - The title has to be the same, apart from capitals and punctuation.
 - If no title is the same, the part after the colon is enough when it has four words or more (`isSubtitle`). The AI often gives "Global Vectors for Word Representation" without "GloVe:". Shorter parts, such as "A Survey", fit too many papers.

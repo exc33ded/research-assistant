@@ -10,4 +10,5 @@
 node_modules/
 out/
 dist/
+site/editor/
 test-results/

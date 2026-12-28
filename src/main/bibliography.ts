@@ -35,6 +35,7 @@ interface Found {
   bibtex?: string
   arxivId?: string
   abstract?: string
+  citedBy?: number
 }
 
 interface CrossrefWork {
@@ -44,6 +45,8 @@ interface CrossrefWork {
   subtitle?: string[]
   author?: { given?: string; family?: string; name?: string }[]
   issued?: { 'date-parts'?: (number | null)[][] }
+  abstract?: string
+  'is-referenced-by-count'?: number
 }
 
 /** Null when there is no good answer. */
@@ -60,7 +63,7 @@ export async function request(url: string, fetchFn: typeof fetch, headers: Recor
 }
 
 /** Runs one task at a time, with a pause after each. */
-function createQueue() {
+export function createQueue() {
   let last: Promise<unknown> = Promise.resolve()
   return <T>(pauseMs: number, task: () => Promise<T>): Promise<T> => {
     const result = last.then(task)
@@ -78,7 +81,7 @@ export async function requestArxiv(query: string, fetchFn: typeof fetch): Promis
   return xml === null ? null : readArxiv(xml)
 }
 
-async function requestCrossref(path: string, fetchFn: typeof fetch): Promise<Found[] | null> {
+export async function requestCrossref(path: string, fetchFn: typeof fetch): Promise<Found[] | null> {
   const pause = path.startsWith('?') ? CROSSREF_SEARCH_INTERVAL_MS : CROSSREF_WORK_INTERVAL_MS
   const body = await crossrefQueue(pause, () => request(`https://api.crossref.org/works${path}`, fetchFn))
   if (body === null) return null
@@ -91,7 +94,7 @@ async function requestCrossref(path: string, fetchFn: typeof fetch): Promise<Fou
   }
 }
 
-const doiPath = (doi: string) => doi.split('/').map(encodeURIComponent).join('/')
+export const doiPath = (doi: string) => doi.split('/').map(encodeURIComponent).join('/')
 
 export const plainText = (markup: string) =>
   decodeEntities(markup).replace(/<\/?[a-z][^<>]*>/gi, '').replace(/\s+/g, ' ').trim()
@@ -107,6 +110,9 @@ function readCrossref(work: CrossrefWork): Found {
     year: String(work.issued?.['date-parts']?.[0]?.[0] ?? ''),
     doi: work.DOI,
     preprint: work.type === 'posted-content',
+    // Often starts with a heading that only says "Abstract".
+    abstract: plainText((work.abstract ?? '').replace(/<jats:title>\s*abstract\s*<\/jats:title>/i, '').replace(/<\/jats:(?:p|title)>/g, ' ')),
+    citedBy: work['is-referenced-by-count'] ?? 0,
   }
 }
 
