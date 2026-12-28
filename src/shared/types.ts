@@ -266,7 +266,6 @@ export interface PdfFile {
   /** SHA-256 based id, see Paper.id. */
   id: string
   file: string
-  bytes: Uint8Array
 }
 
 export interface AddedPdfs {

@@ -133,14 +133,14 @@ describe('splitting into passages', () => {
   })
 })
 
-describe('searching passages', () => {
+describe('searching passages', async () => {
   const texts = [
     'Residual connections let gradients flow through very deep convolutional networks.',
     'Removing the next sentence prediction task lowers accuracy on question answering.',
     'We thank the reviewers for the comments that they gave us on this work.',
     'The learning rate is divided by ten when the error stops improving.'
   ]
-  const { search } = createSearch(texts.map((text, i) => ({ id: `p:1:${i}`, paperId: 'p', page: 1, text })))
+  const { search } = await createSearch(texts.map((text, i) => ({ id: `p:1:${i}`, paperId: 'p', page: 1, text })))
 
   it('puts the supporting passage first, despite different word endings', () => {
     const results = search('Accuracy in question answering drops when next-sentence predictions are removed.')

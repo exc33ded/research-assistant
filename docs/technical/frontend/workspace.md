@@ -27,9 +27,9 @@ The name of the open project's folder is in the address, after `#` (`address.ts`
 
 ## Adding papers
 
-`addPdf` extracts the text, looks the paper up and saves it. It is also used for "Look it up again". A PDF that cannot be read, or a lookup that fails, still gives a listed paper, with the status `unidentified`. One bad file never stops the others.
+`addPdf` extracts the text, looks the paper up and saves it. It is also used for "Look it up again". A PDF that cannot be read, or a lookup that fails, still gives a listed paper, with the status `unidentified`. One bad file never stops the others. Each PDF is read from the project only when its turn comes, so that a hundred of them are never in memory together.
 
-`preparePapers` indexes papers for search by meaning when a project opens and when papers are added. The side bar shows which paper is being read or prepared, and the draft can be edited meanwhile.
+`preparePapers` indexes papers for search by meaning when a project opens and when papers are added. It starts after the first paper is saved, since looking up the others is mostly waiting, and looks for new ones until none are left. The side bar shows which paper is being read or prepared, and the draft can be edited meanwhile.
 
 ## Deleting papers
 

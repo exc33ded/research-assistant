@@ -53,7 +53,7 @@ export const webApi: Window['api'] = {
       try {
         const bytes = file instanceof File ? new Uint8Array(await file.arrayBuffer()) : file.bytes
         const saved = await (await request(`addPdf?${new URLSearchParams({ dir, name: file.name })}`, bytes as Uint8Array<ArrayBuffer>)).json()
-        if (saved) result.added.push({ ...saved, bytes })
+        if (saved) result.added.push(saved)
       } catch (error) {
         result.failed.push(`${file.name} (${error instanceof Error ? error.message : error})`)
       }

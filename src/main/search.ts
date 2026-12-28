@@ -5,7 +5,7 @@ import { Worker } from 'node:worker_threads'
 import MiniSearch from 'minisearch'
 import type { Passage } from '../shared/types.ts'
 import { dataFile } from './data.ts'
-import { loadPassages, openProject, vectorsDir, writeSafely } from './project.ts'
+import { libraryFile, loadPassages, openProject, passagesFile, vectorsDir, writeSafely } from './project.ts'
 
 const STOP_WORDS = new Set(
   `a about above after again all also although am an and any are as at be because been before being below between both but by
@@ -16,7 +16,7 @@ const STOP_WORDS = new Set(
 )
 
 /** Finds passages that share words with the query. */
-export function createSearch(passages: Passage[]) {
+export async function createSearch(passages: Passage[]) {
   const byId = new Map(passages.map((passage) => [passage.id, passage]))
   const index = new MiniSearch<Passage>({
     fields: ['text'],
@@ -27,7 +27,8 @@ export function createSearch(passages: Passage[]) {
     // Lets "improves" find "improved" and "transformer" find "transformers", below exact matches.
     searchOptions: { prefix: (term) => term.length > 3, fuzzy: (term) => term.length > 5 && 0.2, maxFuzzy: 1 }
   })
-  index.addAll(passages)
+  // In small steps, so that the desktop app can pass on keys and clicks meanwhile.
+  await index.addAllAsync(passages, { chunkSize: 50 })
   return {
     search: (query: string, limit = 12): { passage: Passage; score: number }[] =>
       index.search(query).slice(0, limit).map(({ id, score }) => ({ passage: byId.get(id)!, score }))
@@ -38,7 +39,8 @@ export function createSearch(passages: Passage[]) {
 
 const MODEL = 'Xenova/bge-small-en-v1.5'
 const SIZE = 384
-const BATCH = 16
+/** The texts of a batch are padded to the longest one, so small batches of a similar length are twice as fast as large mixed ones. */
+const BATCH = 4
 /** The model was trained to expect this before a query, but not before a passage. */
 const QUERY_PREFIX = 'Represent this sentence for searching relevant passages: '
 
@@ -129,8 +131,11 @@ export function indexPaper(dir: string, paperId: string, embed: Embed = embedLoc
     const file = vectorFile(dir, paperId, passages)
     if (await fs.stat(file).catch(() => null)) return
     const vectors = new Float32Array(passages.length * SIZE)
-    for (let i = 0; i < passages.length; i += BATCH) {
-      vectors.set(await embed(passages.slice(i, i + BATCH).map(({ text }) => text)), i * SIZE)
+    const order = [...passages.keys()].sort((a, b) => passages[a].text.length - passages[b].text.length)
+    for (let i = 0; i < order.length; i += BATCH) {
+      const batch = order.slice(i, i + BATCH)
+      const found = await embed(batch.map((at) => passages[at].text))
+      batch.forEach((at, n) => vectors.set(found.subarray(n * SIZE, (n + 1) * SIZE), at * SIZE))
     }
     await writeSafely(file, new Uint8Array(vectors.buffer))
   })
@@ -165,7 +170,7 @@ export async function createFinder(dir: string, embed: Embed = embedLocally) {
   return async function find(query: string, citeKeys: string[], limit: number): Promise<Passage[]> {
     const searched = citeKeys.length ? library.filter(({ citeKey }) => citeKeys.includes(citeKey)) : library
     const all = searched.flatMap(({ passages }) => passages)
-    const byWords = citeKeys.length ? createSearch(all) : (everything ??= createSearch(all))
+    const byWords = await (citeKeys.length ? createSearch(all) : (everything ??= createSearch(all)))
     const rankings = [byWords.search(query, all.length).map(({ passage }) => passage)]
 
     const vector = searched.some(({ vectors, passages }) => vectors && passages.length)
@@ -191,4 +196,20 @@ export async function createFinder(dir: string, embed: Embed = embedLocally) {
     }
     return [...scores].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([passage]) => passage)
   }
+}
+
+type Finder = ReturnType<typeof createFinder>
+let kept: { version: string; finder: Finder } | undefined
+
+/** The finder of the last project, until its papers change. With 100 papers, making one takes about a second. */
+export async function finderOf(dir: string, embed?: Embed): Finder {
+  const files = [libraryFile(dir), passagesFile(dir), vectorsDir(dir)]
+  const times = await Promise.all(files.map((file) => fs.stat(file).then(({ mtimeMs }) => mtimeMs, () => 0)))
+  const version = [dir, ...times].join('|')
+  if (kept?.version !== version) {
+    const finder = createFinder(dir, embed)
+    kept = { version, finder }
+    finder.catch(() => (kept = undefined))
+  }
+  return kept.finder
 }

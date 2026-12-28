@@ -23,7 +23,7 @@ export default defineConfig({
       RA_PROJECTS_DIR: process.env.RA_TEST_ROOT,
       RA_DATA_DIR: join(process.env.RA_TEST_ROOT, '.data'),
       // The search model is downloaded once and shared with the real app.
-      RA_MODEL_DIR: join(homedir(), '.research-assistant', 'models'),
+      RA_MODEL_DIR: process.env.RA_MODEL_DIR ?? join(homedir(), '.research-assistant', 'models'),
       // Never the real key or service. tests/app.spec.ts answers on this port.
       OPENROUTER_API_KEY: 'test-key',
       AI_BASE_URL: 'http://127.0.0.1:5182/v1'

@@ -175,6 +175,15 @@ Press **Analyze** for advice on the whole draft, or select two or more sentences
 
 You first see what a reader takes from your text, then up to eight points: something out of order, a claim that goes too far, something missing, a step that does not follow, or something said twice. Click a point to go to its sentence, and press **Done** when you have dealt with it.
 
+**Analyze** and **Check whole draft** are two different things, and neither needs the other:
+
+| | Analyze | Check whole draft |
+|---|---|---|
+| Looks at | the draft as a whole | each sentence by itself |
+| Tells you | what a reader understands, and what is missing, out of order or claimed too strongly | which sentence needs a source, which of your PDFs supports it, and what is unclear |
+| Where | under “Advice on your draft” | as signs in the text, and in the list |
+| When | only when you press it | also by itself while you write |
+
 The advice tells you what to think about. It never offers a new sentence, because the writing is yours.
 
 ## Saving

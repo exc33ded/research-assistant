@@ -12,11 +12,11 @@ const MAX_RECENT = 10
 
 const texFile = (dir: string) => path.join(dir, 'paper.tex')
 const bibFile = (dir: string) => path.join(dir, 'references.bib')
-const libraryFile = (dir: string) => path.join(dir, '.assistant', 'library.json')
+export const libraryFile = (dir: string) => path.join(dir, '.assistant', 'library.json')
 const reviewFile = (dir: string) => path.join(dir, '.assistant', 'review.json')
 const originsFile = (dir: string) => path.join(dir, '.assistant', 'origins.json')
 export const vectorsDir = (dir: string) => path.join(dir, '.assistant', 'vectors')
-const passagesFile = (dir: string) => path.join(dir, '.assistant', 'passages.json')
+export const passagesFile = (dir: string) => path.join(dir, '.assistant', 'passages.json')
 
 // ---- Files ----
 
@@ -272,7 +272,7 @@ export function addPdfs(dir: string, pdfs: { name: string; bytes: Uint8Array }[]
       const id = hash(bytes).slice(0, 12)
       if (seen.has(id)) continue
       seen.add(id)
-      added.push({ id, file: await copyIntoPapers(dir, name, bytes), bytes })
+      added.push({ id, file: await copyIntoPapers(dir, name, bytes) })
     }
     return added
   })

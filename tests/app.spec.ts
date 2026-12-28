@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import { join } from 'node:path'
 import { withoutAi, withoutTour } from './withoutAi'
@@ -196,6 +196,36 @@ test('a damaged PDF is listed and does not stop the others', async ({ page }) =>
   // Not toBeHidden, which fails at once while both the paper and its details are still open.
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('No readable text')).toBeHidden()
+})
+
+test('a hundred PDFs are added, searched and listed while the user writes', async ({ page }) => {
+  test.setTimeout(120_000)
+  // Never the real databases, which would be asked a hundred times.
+  await page.route('**/api/identify', (route) => {
+    const [text] = route.request().postDataJSON()
+    const title = /Study number \d+/.exec(text)![0]
+    return route.fulfill({ json: { title, authors: ['Ada Example'], year: '2020', bibtex: `@misc{x, title={${title}}}`, confident: true } })
+  })
+  await page.goto('/')
+  await page.getByLabel('New project').fill('Review')
+  await page.getByRole('button', { name: 'Create' }).click()
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Add PDFs' }).click()
+  await (await chooser).setFiles(
+    Array.from({ length: 100 }, (_, i) => ({
+      name: `${i}.pdf`, mimeType: 'application/pdf',
+      buffer: Buffer.from(pdf([`Study number ${i}`, `This study measures how fast bananas ripen in ${i} warm rooms.`]))
+    }))
+  )
+  await expect(page.getByRole('status').filter({ hasText: /Reading \d+ of 100/ })).toBeVisible({ timeout: 30_000 })
+  await page.locator('.cm-content').getByText('Introduction').click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' to bananas')
+  const vectors = join(root, 'Review', '.assistant', 'vectors')
+  await expect.poll(() => (existsSync(vectors) ? readdirSync(vectors) : []).filter((name) => name.endsWith('.bin')).length, { timeout: 90_000 }).toBe(100)
+  await expect(page.getByText(/^(Reading|Preparing) \d+ of/)).toBeHidden()
+  await expect(page.getByRole('button', { name: /^Details of/ })).toHaveCount(100)
+  expect(readFileSync(join(root, 'Review', 'paper.tex'), 'utf8')).toContain('to bananas')
 })
 
 test(AI_TEST, async ({ page }) => {
