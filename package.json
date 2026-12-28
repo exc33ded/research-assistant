@@ -52,6 +52,7 @@
     "vitest": "^5.1.2"
   },
   "author": "exc33ded",
+  "license": "AGPL-3.0-only OR LicenseRef-Commercial",
   "build": {
     "appId": "io.github.exc33ded.research-assistant",
     "productName": "Research Assistant",
@@ -67,6 +68,10 @@
       "!**/onnxruntime-node/bin/napi-v*/win32/arm64/**",
       "!**/node_modules/onnxruntime-web/**",
       "!**/*.map"
+    ],
+    "extraFiles": [
+      "LICENSE",
+      "COMMERCIAL-LICENSE.md"
     ],
     "asarUnpack": [
       "**/onnxruntime-node/bin/**",
