@@ -74,7 +74,7 @@ Press **Analyze** for advice on the whole draft: what is unclear, missing, repea
 - Light and dark mode, five colors, and a **Focus** mode that shows only your text.
 - A short tour the first time you open a project. The settings can show it again.
 - One folder per project, holding your draft, your PDFs and your references.
-- Import an existing LaTeX draft. Export for Overleaf, or to Word with real Word citations in IEEE or APA style.
+- Import an existing LaTeX draft. Export for Overleaf, or to Word with real Word citations in IEEE, APA, Chicago, Harvard or MLA style.
 
 ![Fixing a word: hover over a red wavy line and pick the right spelling](docs/screenshots/spelling.png)
 

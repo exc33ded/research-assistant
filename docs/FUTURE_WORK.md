@@ -21,3 +21,14 @@ Asked for on 2026-12-27, not built. Today, images chosen with a draft are not im
 ## Citing references without a PDF from the @ list
 
 `@` and **Cite** offer only papers with a PDF. References without one are listed in the side bar, but cannot be picked there or with `@`.
+
+## More reference styles
+
+Word's own styles are old (APA 6, MLA 7), and there is no Vancouver and no style of a journal.
+
+- **Newer editions, Vancouver and journals:** need a CSL processor and the styles of [citationstyles.org](https://citationstyles.org). Check the licenses first: `citeproc` is AGPL or CPAL, and the styles are CC BY-SA.
+- **The chosen style in LaTeX:** only for drafts made in the app, never for an imported one. With an author-year style, `\cite` has to become `\citep`.
+
+## Word citations that stay linked to Zotero
+
+Zotero's plugin for Word keeps its citations in fields of its own (`ADDIN ZOTERO_ITEM CSL_CITATION`). The export could write those, so that the plugin can update them. Not tested, and it needs a CSL processor too, because the field also holds the finished text. Until then, Word gets its own citations, which work without Zotero.
