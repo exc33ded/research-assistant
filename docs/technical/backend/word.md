@@ -26,11 +26,15 @@ An image must be a PNG, JPEG or GIF file inside the project folder. `readInside`
 
 Each citation is a real Word citation, tied to a source in the file's own source list, so Word can change the style or update the reference list. `toSource` chooses the kind of source for which Word prints the most fields. Names from `@string` are filled in, and an entry with `crossref` gets the missing fields from its parent.
 
+The styles on offer are in `src/shared/wordStyles.ts`, which the menu, the check of the format and the export all use. Each names what stands in the text for a citation: a number, the author and the year, or only the author.
+
 Word's styles set some limits:
 
-- APA is the 6th edition.
+- APA is the 6th edition, Chicago the 16th and MLA the 7th. There is no Vancouver.
+- MLA prints no year. `\citet` is therefore the plain name, followed by a citation only for a page, or for the title when two works have the same authors. Otherwise Word would print empty brackets. `\citeyearpar` becomes plain text.
+- Harvard prints "s.l.:s.n." for a missing place and publisher, and no DOIs.
 - The IEEE style prints no DOIs, and ignores text before or after a citation, so that text is placed beside it.
-- `\citealp` and `\citealt` cannot leave out the brackets in APA, so they become plain text.
+- `\citealp` and `\citealt` cannot leave out the brackets, except in IEEE, so they become plain text.
 
 `noteUnprinted` compares the references with the finished list and names the details that the style leaves out.
 

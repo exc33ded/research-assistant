@@ -190,3 +190,6 @@ updated: plot.md
 
 == 2026-12-28 935e1ca  the demo opens out of the letters of the page
 updated: plot.md
+
+== 2027-01-01 afe4cef  Word export in Chicago, Harvard and MLA style
+updated: technical/backend/word.md, non-technical/using-the-app.md, FUTURE_WORK.md, README.md

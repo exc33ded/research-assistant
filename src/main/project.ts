@@ -6,6 +6,7 @@ import { makeKey, mergeBib, parseBib, setKey } from '../shared/bibtex.ts'
 import { graphicFolders } from '../shared/latexText.ts'
 import { compactTitle, isSameTitle } from '../shared/title.ts'
 import type { ExportedDraft, ExportFormat, ImportedDraft, Origin, Paper, Passage, PdfFile, Project, RecentProject, Reference, Review, Work } from '../shared/types.ts'
+import { WORD_STYLES } from '../shared/wordStyles.ts'
 import { referenceOf } from './references.ts'
 
 const MAX_RECENT = 10
@@ -534,7 +535,7 @@ async function withFreeName(base: string, ending: string, create: (name: string)
 }
 
 export const isExportFormat = (value: unknown): value is ExportFormat =>
-  value === 'overleaf' || value === 'ieee' || value === 'apa'
+  value === 'overleaf' || (typeof value === 'string' && Object.hasOwn(WORD_STYLES, value))
 
 /** Writes the draft to a new folder or Word file inside `target`. */
 export function exportDraft(dir: string, target: string, format: ExportFormat): Promise<ExportedDraft> {

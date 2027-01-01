@@ -1,5 +1,6 @@
 import { type DragEvent, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { AddedPdfs, AiStatus, ExportFormat, Paper, PdfFile, Project, Reference, Source } from '../../shared/types'
+import { WORD_STYLES, type WordStyle } from '../../shared/wordStyles'
 import { ReviewPanel } from './ReviewPanel'
 import { ENGLISH, type English } from './editor/grammar'
 import type { Reviewer, ReviewerState } from './editor/reviewer'
@@ -31,8 +32,9 @@ const NO_REVIEW: ReviewerState = {
 
 const EXPORTS: { format: ExportFormat; name: string; about: string }[] = [
   { format: 'overleaf', name: 'For Overleaf', about: 'paper.tex, references.bib and your images' },
-  { format: 'ieee', name: 'Word, IEEE style', about: 'Numbered citations, like [1]' },
-  { format: 'apa', name: 'Word, APA style', about: 'Author and year. Word’s own APA is the 6th edition.' }
+  ...(Object.keys(WORD_STYLES) as WordStyle[]).map((format) => ({
+    format, name: `Word, ${WORD_STYLES[format].name} style`, about: WORD_STYLES[format].about
+  }))
 ]
 
 const OFF = 'Off'

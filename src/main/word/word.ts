@@ -9,6 +9,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { type BibEntry, parseBib } from '../../shared/bibtex.ts'
 import { accented, isAccent, plainText, SYMBOLS, typography } from '../../shared/latexText.ts'
 import { COUNTS, type Count, LABELS, printLabel, readSettings } from '../../shared/lists.ts'
+import { WORD_STYLES, type WordStyle } from '../../shared/wordStyles.ts'
 import { doiOf } from '../references.ts'
 import { namesInText, tagOf, takeFrom, toSource } from './sources.ts'
 
@@ -74,9 +75,10 @@ const HANDLED: Record<string, number> = {
 export async function texToWord(
   tex: string,
   bib: string,
-  style: 'ieee' | 'apa',
+  style: WordStyle,
   readImage: (file: string) => Uint8Array | null = () => null,
 ): Promise<WordExport> {
+  const { name: styleName, inText } = WORD_STYLES[style]
   const notes = new Map<string, Set<number>>()
   // Characters that XML cannot hold would make Word refuse the file.
   const src = expandMacros(removeComments(tex.replace(/\r\n?/g, '\n').replace(/[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]|\p{Cs}/gu, '')))
@@ -561,10 +563,11 @@ export async function texToWord(
 
     // Word has one place for a page number and one for any other text after the citation.
     const pages = /^\s*(?:pp?\.|pages?)[\s~]*([\w.:]+(?:\s*(?:[-–,]+)\s*[\w.:]+)*)\s*$/i.exec(after)?.[1]?.replace(/\s*[-–]+\s*/g, '-')
-    const suffix = !pages && after.trim() ? `, ${plainText(after)}` : ''
+    const ending = after.trim() ? `, ${plainText(after)}` : ''
+    const suffix = pages ? '' : ending
     const prefix = before.trim() ? `${plainText(before)} ` : ''
     // Word's IEEE style ignores any other text in a citation, so there it goes beside the citation.
-    const [outsideBefore, outsideAfter] = style === 'ieee' ? [prefix, suffix] : ['', '']
+    const [outsideBefore, outsideAfter] = inText === 'number' ? [prefix, suffix] : ['', '']
     // Without its year, a citation that hides the author and the title would be an empty pair of brackets.
     const sources = (yearOnly = false): CitedSourceOptions[] =>
       known.map((entry, i) => ({
@@ -578,15 +581,30 @@ export async function texToWord(
     if (command === 'citeauthor') write(known.map(namesInText).join('; '), format)
     else if (command === 'citeyear') write(known.map(year).join('; '), format)
     else if (known.length === 0) write(`${prefix}${suffix.replace(/^, /, '')}`, format)
-    else if (command === 'citet' || command === 'textcite' || (command === 'citealt' && style === 'ieee')) {
+    else if (command === 'citet' || command === 'textcite' || (command === 'citealt' && inText === 'number')) {
       sources(true).forEach((source, i) => {
-        write(`${i ? '; ' : outsideBefore}${namesInText(known[i])} `, format)
-        add(new Citation(source))
+        const name = namesInText(known[i])
+        if (inText !== 'author') {
+          write(`${i ? '; ' : outsideBefore}${name} `, format)
+          return add(new Citation(source))
+        }
+        // MLA has no year, so without a page or a title to tell two works apart, Word would print empty brackets.
+        const isShared = [...entries.values()].some((other) => other !== known[i] && namesInText(other) === name)
+        const isLast = i === known.length - 1
+        write(`${i ? '; ' : prefix}${name}`, format)
+        if (isShared || (isLast && pages)) {
+          write(' ', format)
+          add(new Citation({ source: source.source, hideAuthor: true, hideTitle: !isShared, ...(isLast && pages && { pages }) }))
+        }
+        if (isLast) write(suffix, format)
       })
       write(outsideAfter, format)
-    } else if (/^citeal[tp]$/.test(command) && style === 'apa') {
+    } else if (command === 'citeyearpar' && inText === 'author') {
+      write(`(${prefix}${known.map(year).join('; ')}${ending})`, format)
+    } else if (/^citeal[tp]$/.test(command) && inText !== 'number') {
       // Word always adds the brackets, so this cannot be a citation it keeps up to date.
-      write(`${prefix}${known.map((entry) => `${namesInText(entry)}, ${year(entry)}`).join('; ')}${after.trim() ? `, ${plainText(after)}` : ''}`, format)
+      const labels = known.map((entry) => inText.replace(/author|year/g, (part) => (part === 'year' ? year(entry) : namesInText(entry))))
+      write(`${prefix}${labels.join('; ')}${ending}`, format)
       note(`\\${command} was written as plain text, because Word cannot leave the brackets out of a citation.`, start)
     } else if (command === 'footcite' && !inFootnote) {
       const text = [new TextRun(` ${outsideBefore}`), new Citation(sources()), new TextRun(outsideAfter)]
@@ -1037,7 +1055,8 @@ export async function texToWord(
       })
       return keys.length > 0 ? [`${name} (${keys.map(({ key }) => key).join(', ')})`] : []
     })
-    if (missing.length > 0) note(`Word's ${style.toUpperCase()} style does not print these details in the reference list: ${missing.join('; ')}.`)
+    if (missing.length > 0) note(`Word's ${styleName} style does not print these details in the reference list: ${missing.join('; ')}.`)
+    if (references.includes('s.l.')) note(`Word's ${styleName} style prints "s.l.:s.n." where a reference has no place and no publisher. Add them in Word, or choose another style.`)
   }
 }
 

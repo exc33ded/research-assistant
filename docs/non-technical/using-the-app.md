@@ -212,11 +212,17 @@ Anything you need to know is shown after the import: a reference that was skippe
 Press **Export** and choose one of these. The desktop app asks where to put it. In the browser version, everything goes to the `Exports` folder inside your projects folder. Word files are A4, and so are papers you start in the app. An imported draft keeps its own size.
 
 - **For Overleaf:** a new folder with `paper.tex`, `references.bib` and your images, ready to upload. The app names images it could not find. Other files your draft uses, such as a journal's template, are not included.
-- **Word, IEEE style** or **Word, APA style:** a `.docx` file with real Word citations, equations, tables, images and a reference list. In Word, you can change the style under **References**. Images must be PNG, JPEG or GIF. For a figure that is a PDF, the app leaves a note in its place.
+- **Word,** in the reference style you choose (IEEE, APA, Chicago, Harvard or MLA): a `.docx` file with real Word citations, equations, tables, images and a reference list. In Word, you can change the style under **References**. Images must be PNG, JPEG or GIF. For a figure that is a PDF, the app leaves a note in its place.
 
 After a Word export, the app lists what to check, such as a command that Word has no match for. Those places are highlighted in the file.
 
-Two things come from Word itself: its APA style is the 6th edition, not the 7th, and its IEEE style does not print DOIs.
+The styles are Word's own, so some things cannot be changed:
+
+- The editions are APA 6, Chicago 16 (author and year) and MLA 7. Harvard is the version of Anglia Ruskin University. Word has no Vancouver style.
+- IEEE and Harvard do not print DOIs.
+- Harvard prints "s.l.:s.n." (no place, no publisher) where a reference has neither. The app tells you when that happens.
+
+The style is only for Word. The Overleaf export keeps the style that your draft names.
 
 ## Deleting a paper
 

@@ -1,3 +1,5 @@
+import type { WordStyle } from './wordStyles.ts'
+
 /** A PDF in the project's library. */
 export interface Paper {
   /** First 12 hex characters of the SHA-256 of the PDF bytes. */
@@ -280,7 +282,7 @@ export interface AddedPdfs {
 }
 
 /** LaTeX for Overleaf, or a Word document with citations in one of Word's own styles. */
-export type ExportFormat = 'overleaf' | 'ieee' | 'apa'
+export type ExportFormat = 'overleaf' | WordStyle
 
 export interface ExportedDraft {
   /** The new folder or file. */
