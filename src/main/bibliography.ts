@@ -67,7 +67,8 @@ export function createQueue() {
   let last: Promise<unknown> = Promise.resolve()
   return <T>(pauseMs: number, task: () => Promise<T>): Promise<T> => {
     const result = last.then(task)
-    last = result.then(() => new Promise((resolve) => setTimeout(resolve, pauseMs)))
+    // After a failure, the next task still has its turn.
+    last = result.catch(() => {}).then(() => new Promise((resolve) => setTimeout(resolve, pauseMs)))
     return result
   }
 }
