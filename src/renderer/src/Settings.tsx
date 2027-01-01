@@ -4,19 +4,22 @@ import { AiPart } from './AiPart'
 import { LookupPart } from './LookupPart'
 import type { PreferenceProps } from './preferences'
 import { VersionLine } from './Updates'
+import { ZoteroPart } from './ZoteroPart'
 
-export type SettingsPart = 'writing' | 'ai' | 'papers'
+export type SettingsPart = 'writing' | 'ai' | 'papers' | 'zotero'
 
 const THEMES = { system: 'Same as this computer', light: 'Light', dark: 'Dark' } as const
 const COLORS = { wine: 'Wine red', green: 'Green', blue: 'Blue', purple: 'Purple', gray: 'Gray' } as const
 
-export function Settings({ part: first, onAi, onTour, onClose, ...look }: PreferenceProps & {
+export function Settings({ part: first, onAi, onTour, onClose, project, ...look }: PreferenceProps & {
   part: SettingsPart
   /** After the key or the AI settings have changed. */
   onAi?(status: AiStatus): void
   /** Only where there is something to show around in. */
   onTour?(): void
   onClose(): void
+  /** The one that is open. */
+  project?: { dir: string; name: string }
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [part, setPart] = useState(first)
@@ -36,6 +39,9 @@ export function Settings({ part: first, onAi, onTour, onClose, ...look }: Prefer
           </button>
           <button aria-pressed={part === 'papers'} onClick={() => setPart('papers')}>
             Papers
+          </button>
+          <button aria-pressed={part === 'zotero'} onClick={() => setPart('zotero')}>
+            Zotero
           </button>
         </div>
       </div>
@@ -59,6 +65,11 @@ export function Settings({ part: first, onAi, onTour, onClose, ...look }: Prefer
       <div className="settings-part" hidden={part !== 'papers'}>
         <LookupPart onDone={close} />
       </div>
+      {part === 'zotero' && (
+        <div className="settings-part">
+          <ZoteroPart project={project} onDone={close} />
+        </div>
+      )}
       <VersionLine />
       <p className="muted license">
         © 2026 Mohammed Sarim. Free under the AGPL-3.0 license, without warranty.{' '}

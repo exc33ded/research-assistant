@@ -24,6 +24,7 @@ import { Tour } from './Tour'
 /** Also shown while the user still chooses files, so it does not open the side bar. */
 const COPYING = 'Copying your PDFs into the project'
 const SAVE_DELAY = 800
+const ZOTERO_DELAY = 2000
 
 const NO_REVIEW: ReviewerState = {
   items: [], unchecked: 0, checking: false, everything: false, error: '', analyzing: false, analysisError: ''
@@ -196,6 +197,23 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
     [dir]
   )
   useEffect(() => void preparePapers(false), [preparePapers])
+
+  // Also when the user comes back to the window, perhaps from opening Zotero.
+  const works = JSON.stringify([papers.map((p) => p.status === 'confirmed' && [p.citeKey, p.title]), project.references.map(({ key }) => key)])
+  useEffect(() => {
+    const sync = () =>
+      void window.api.syncZotero(dir).then(
+        (report) => report?.problems.length && setNotice(`Not everything could be added to Zotero: ${report.problems.join('; ')}`),
+        (e) => setNotice(errorText(e))
+      )
+    // Papers often come one after another.
+    const wait = setTimeout(sync, ZOTERO_DELAY)
+    window.addEventListener('focus', sync)
+    return () => {
+      clearTimeout(wait)
+      window.removeEventListener('focus', sync)
+    }
+  }, [dir, works])
 
   async function attempt(action: () => Promise<void>) {
     setNotice('')
@@ -735,6 +753,7 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
       {settings && (
         <Settings
           part={settings}
+          project={project}
           {...look}
           onAi={(status) => {
             setAi(status)

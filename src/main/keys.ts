@@ -10,6 +10,8 @@ interface Keys extends LookupKeys {
   key?: string
   /** For other AI services, by their address. */
   services?: Record<string, string>
+  /** For the Zotero on this computer, by the id it gives itself. */
+  zotero?: { server: string; key: string }
 }
 
 interface Cipher {

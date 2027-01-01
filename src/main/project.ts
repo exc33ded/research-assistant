@@ -299,6 +299,38 @@ export async function readPdf(dir: string, file: string): Promise<Uint8Array> {
   return fs.readFile(pdfPath(dir, file))
 }
 
+// ---- Zotero ----
+
+/** Where the references of a project are in Zotero. */
+export interface ZoteroLinks {
+  /** The Zotero of this computer. Its keys mean nothing in another. */
+  server: string
+  collection: string
+  /** By cite key. The title tells when the user has corrected a paper, which is then another work. */
+  items: Record<string, { key: string; title: string }>
+}
+
+const zoteroFile = (dir: string) => path.join(dir, '.assistant', 'zotero.json')
+
+/** A damaged file is like none: the works are found in Zotero again. */
+export async function readZotero(dir: string): Promise<ZoteroLinks | null> {
+  try {
+    const links = JSON.parse(await fs.readFile(zoteroFile(dir), 'utf8'))
+    const isLink = (link: unknown) => isObject(link) && typeof link.key === 'string' && typeof link.title === 'string'
+    if (typeof links.server === 'string' && typeof links.collection === 'string' && isObject(links.items) && Object.values(links.items).every(isLink)) return links
+  } catch {}
+  return null
+}
+
+export const saveZotero = (dir: string, links: ZoteroLinks) => inOrder(dir, () => writeJson(zoteroFile(dir), links))
+export const removeZotero = (dir: string) => inOrder(dir, () => fs.rm(zoteroFile(dir), { force: true }))
+
+/** The references, and the name of the PDF of each that has one. */
+export async function readReferences(dir: string): Promise<{ bib: string; files: Map<string, string> }> {
+  const files = (await readLibrary(dir)).map(({ citeKey, file }) => [citeKey, file] as const)
+  return { bib: (await readText(bibFile(dir))) ?? '', files: new Map(files) }
+}
+
 // ---- Images ----
 
 /** The kinds that LaTeX can use, by how the file starts. */

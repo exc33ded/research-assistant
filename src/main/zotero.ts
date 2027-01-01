@@ -1,8 +1,12 @@
 import { createHash } from 'node:crypto'
+import path from 'node:path'
 import { type BibEntry, parseBib } from '../shared/bibtex.ts'
 import { address, plainText } from '../shared/latexText.ts'
 import { compactTitle, isSameTitle, isSubtitle } from '../shared/title.ts'
+import type { ZoteroCollection, ZoteroDoubt, ZoteroReport, ZoteroState, ZoteroStatus } from '../shared/types.ts'
 import { createQueue } from './bibliography.ts'
+import { readKeys, saveKeys } from './keys.ts'
+import { readPdf, readReferences, readZotero, removeZotero, saveZotero, type ZoteroLinks } from './project.ts'
 import { doiOf, isGroup, readPerson, splitNames } from './references.ts'
 
 /** What the app reads of an item in Zotero. Everything else in it stays as it is. */
@@ -20,15 +24,6 @@ export interface ZoteroItem {
   collections: string[]
   /** 1 when it is in the trash. */
   deleted?: number
-}
-
-/** Kept in the project. The names of the folder and the project may differ. */
-export interface ZoteroLinks {
-  /** Keys mean nothing in the Zotero of another computer or account. */
-  server: string
-  collection: string
-  /** The item of each cite key. Null when the user wants the work left out. */
-  items: Record<string, string | null>
 }
 
 export type Match = { item: ZoteroItem } | { ask: ZoteroItem[] } | null
@@ -141,8 +136,6 @@ const LIBRARY = '/api/users/0'
 /** The first version in which other programs can write reliably. */
 const OLDEST = [10, 0, 5]
 
-export type ZoteroState = 'ready' | 'closed' | 'off' | 'old'
-
 /** Whether Zotero runs on this computer and lets other programs in. */
 export async function zoteroState(): Promise<{ state: ZoteroState; server: string }> {
   const response = await fetch(`${url()}/api/`, { signal: AbortSignal.timeout(5_000) }).catch(() => null)
@@ -175,6 +168,8 @@ async function ask(path: string, access: Access, options: { method?: string; bod
     },
     body: form ? new URLSearchParams(form) : body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(60_000)
+  }).catch(() => {
+    throw new ZoteroError(0, 'Zotero was closed, or did not answer. The rest is added when it is open again.')
   })
   if (!response.ok) throw new ZoteroError(response.status, `Zotero answered ${response.status}: ${(await response.text()).slice(0, 200)}`)
   return response
@@ -194,8 +189,6 @@ export async function readItems(access: Access): Promise<ZoteroItem[]> {
 
 /** Some types have no title or date, such as a court case. */
 const complete = (item: Partial<ZoteroItem>) => ({ title: '', creators: [], date: '', collections: [], ...item }) as unknown as ZoteroItem
-
-export interface ZoteroCollection { key: string; name: string }
 
 export async function readCollections(access: Access): Promise<ZoteroCollection[]> {
   const found: { data: ZoteroCollection & { deleted?: boolean } }[] = await (await ask('/collections', access)).json()
@@ -243,9 +236,7 @@ export async function addPdf(parentItem: string, filename: string, bytes: Uint8A
 
 // ---- A project ----
 
-export interface Doubt { citeKey: string; title: string; items: ZoteroItem[] }
-
-export interface SyncResult { added: string[]; reused: string[]; doubts: Doubt[]; problems: string[] }
+const isLinked = ({ key, fields }: BibEntry, { items }: ZoteroLinks) => items[key]?.title === compactTitle(plainText(fields.title))
 
 /**
  * Brings the references of a project into its collection. Only ever adds: nothing in Zotero is deleted or rewritten.
@@ -255,16 +246,20 @@ export async function syncReferences(
   bib: string, links: ZoteroLinks, access: Access,
   readPdf: (citeKey: string) => Promise<{ name: string; bytes: Uint8Array } | null>,
   save: (links: ZoteroLinks) => Promise<void>
-): Promise<SyncResult> {
-  const result: SyncResult = { added: [], reused: [], doubts: [], problems: [] }
-  const waiting = parseBib(bib).filter(({ key, fields }) => key && fields.title && !(key in links.items))
-  if (waiting.length === 0) return result
-  const items = await readItems(access)
+): Promise<ZoteroReport> {
+  const entries = parseBib(bib).filter(({ key, fields }) => key && fields.title)
+  // Another work may get the key of one that was removed.
+  const linked = entries.filter((entry) => isLinked(entry, links))
+  links = { ...links, items: Object.fromEntries(linked.map(({ key }) => [key, links.items[key]])) }
+  const waiting = entries.filter((entry) => !linked.includes(entry))
+  const doubts: ZoteroDoubt[] = []
+  const problems: string[] = []
+  const items = waiting.length > 0 ? await readItems(access) : []
   for (const entry of waiting) {
     const title = plainText(entry.fields.title)
     const match = findItem(entry, items, links.collection)
     if (match && 'ask' in match) {
-      result.doubts.push({ citeKey: entry.key, title, items: match.ask })
+      doubts.push({ citeKey: entry.key, title, items: match.ask.map(shown) })
       continue
     }
     try {
@@ -274,17 +269,91 @@ export async function syncReferences(
         const { key, data } = await create('/items', toItem(entry, links.collection), access)
         itemKey = key
         items.push(complete(data as ZoteroItem))
-        const pdf = await readPdf(entry.key)
-        if (pdf) await addPdf(key, pdf.name, pdf.bytes, access).catch((error) => result.problems.push(`${title}: added without its PDF. ${error.message}`))
+        // Without its PDF, the work is still in Zotero, and the user can add the PDF there.
+        await readPdf(entry.key).then((pdf) => pdf && addPdf(key, pdf.name, pdf.bytes, access)).catch((error) => problems.push(`${title}: added without its PDF. ${error.message}`))
       }
-      links = { ...links, items: { ...links.items, [entry.key]: itemKey } }
+      links = { ...links, items: { ...links.items, [entry.key]: { key: itemKey, title: compactTitle(title) } } }
       await save(links)
-      result[match ? 'reused' : 'added'].push(entry.key)
     } catch (error) {
-      // Without a key or a connection, the others would fail too.
-      if (!(error instanceof ZoteroError) || [401, 403, 428].includes(error.status)) throw error
-      result.problems.push(`${title}: ${error.message}`)
+      // Without a permission or a connection, the others would fail too.
+      if (!(error instanceof ZoteroError) || [0, 401, 403, 412, 428].includes(error.status)) throw error
+      problems.push(`${title}: ${error.message}`)
     }
   }
-  return result
+  return { count: Object.keys(links.items).length, doubts, problems }
 }
+
+const shown = ({ key, title, creators, date, itemType, deleted }: ZoteroItem) => ({
+  key, title, author: creators[0]?.lastName ?? creators[0]?.name ?? '', year: yearOf(date), kind: itemType, isTrashed: !!deleted
+})
+
+/** Null when Zotero cannot be used now, or the user has not allowed it. */
+async function accessNow(): Promise<Access | null> {
+  const { state, server } = await zoteroState()
+  const { zotero } = await readKeys()
+  return state === 'ready' && zotero?.server === server ? zotero : null
+}
+
+const isSameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+export async function zoteroStatus(dir?: string): Promise<ZoteroStatus> {
+  const { state } = await zoteroState()
+  const access = await accessNow()
+  const links = dir ? await readZotero(dir) : null
+  const status: ZoteroStatus = { state, connected: !!access, folder: null, isLost: false, sameName: null }
+  if (!access || !dir) return status
+  const collections = await readCollections(access)
+  const folder = (links?.server === access.server && collections.find(({ key }) => key === links.collection)) || null
+  return { ...status, folder, isLost: !!links && !folder, sameName: folder ? null : collections.find(({ name }) => isSameName(name, path.basename(dir))) ?? null }
+}
+
+/** Zotero shows a window of its own, and the answer comes when the user has chosen. */
+export async function connectZotero(): Promise<void> {
+  const { server } = await zoteroState()
+  const response = await fetch(`${url()}/api/local/authorize`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Zotero-Server-ID': server },
+    body: JSON.stringify({ appName: 'Research Assistant' }),
+    signal: AbortSignal.timeout(280_000)
+  }).catch(() => {
+    throw new Error('Zotero did not answer. Look for its question, which may be behind this window, or press Connect again.')
+  })
+  if (response.status === 429) throw new Error('Zotero was asked too often. Wait a minute and press Connect again.')
+  const { key, remember } = response.ok ? await response.json() : {}
+  if (!key) throw new Error('Zotero did not allow it. To connect, press Connect again and choose “Always Allow”.')
+  if (!remember) throw new Error('“Allow” is only good for one change. Press Connect again and choose “Always Allow”.')
+  await saveKeys({ zotero: { server, key } })
+}
+
+const syncs = createQueue()
+
+export const linkZotero = (dir: string, collection?: string): Promise<void> =>
+  syncs(0, async () => {
+    const access = await accessNow()
+    if (!access) throw new Error('Zotero is closed, or no longer lets this app in.')
+    if (collection && !(await readCollections(access)).some(({ key }) => key === collection)) throw new Error('That folder is no longer in Zotero.')
+    await saveZotero(dir, { server: access.server, collection: collection ?? (await createCollection(path.basename(dir), access)), items: {} })
+  })
+
+export const unlinkZotero = (dir: string): Promise<void> => syncs(0, () => removeZotero(dir))
+
+export const syncZotero = (dir: string): Promise<ZoteroReport | null> =>
+  syncs(0, async () => {
+    const links = await readZotero(dir)
+    const access = links && (await accessNow())
+    if (!access || links.server !== access.server) return null
+    // Zotero would put the works nowhere.
+    if (!(await readCollections(access)).some(({ key }) => key === links.collection)) return null
+    const { bib, files } = await readReferences(dir)
+    const pdfOf = async (citeKey: string) => {
+      const name = files.get(citeKey)
+      return name ? { name, bytes: await readPdf(dir, name) } : null
+    }
+    try {
+      return await syncReferences(bib, links, access, pdfOf, (next) => saveZotero(dir, next))
+    } catch (error) {
+      if (!(error instanceof ZoteroError && error.status === 401)) throw error
+      await saveKeys({ zotero: undefined })
+      throw new Error('Zotero no longer lets this app in. Connect it again under Settings, Zotero.')
+    }
+  })
