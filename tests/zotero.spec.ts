@@ -40,11 +40,18 @@ test('a project gets a folder in Zotero, and new references go there by themselv
 
     await settings.getByRole('button', { name: 'Make a new folder' }).click()
     await expect(settings.getByText('1 reference of this project is in Zotero.')).toBeVisible()
-    await expect(settings.getByText('In Zotero: Preprint first, Print, 2019')).toBeVisible()
+    await expect(settings.getByText('Preprint in Zotero: Preprint first, Print, 2019')).toBeVisible()
     await page.screenshot({ path: 'test-results/zotero-linked.png' })
     expect(zotero.items.get(known)?.collections).toHaveLength(2)
     expect(zotero.items.size).toBe(2)
     await settings.getByRole('button', { name: 'Done' }).click()
+    await page.screenshot({ path: 'test-results/zotero-side.png' })
+    await page.getByRole('button', { name: 'Zotero: 1 paper needs your decision' }).click()
+    await settings.getByRole('button', { name: 'Use Preprint first, 2019' }).click()
+    await expect(settings.getByText('2 references of this project are in Zotero.')).toBeVisible()
+    expect(zotero.items.size).toBe(2)
+    await settings.getByRole('button', { name: 'Done' }).click()
+    await expect(page.getByRole('button', { name: /your decision/ })).toBeHidden()
 
     // Coming back to the window is enough.
     writeFileSync(join(dir, 'references.bib'), [...library, '@article{fresh, title={Fresh work}}'].join('\n'))

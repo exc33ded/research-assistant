@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { addPdfs, createProject, readZotero, savePaper } from '../src/main/project'
-import { connectZotero, findItem, linkZotero, syncZotero, toItem, unlinkZotero, type ZoteroItem, zoteroStatus } from '../src/main/zotero'
+import { connectZotero, decideZotero, findItem, linkZotero, syncZotero, toItem, unlinkZotero, type ZoteroItem, zoteroStatus } from '../src/main/zotero'
 import { parseBib } from '../src/shared/bibtex'
 import { fakeZotero } from './fakeZotero'
 
@@ -138,6 +138,27 @@ describe('a project and its folder', () => {
       doubts: [{ citeKey: 'b', title: 'Known', items: [{ key: 'ITEM0001', title: 'Known', author: 'P', year: '2020', kind: 'preprint', isTrashed: false }] }],
       problems: ['Refused: Zotero refused it: not valid']
     })
+  })
+
+  it('does what the user decides about a doubtful work, and does not ask again', async () => {
+    const preprint = (title: string) => zotero.add({ itemType: 'preprint', title, archiveID: `arXiv:2001.0000${zotero.items.size}`, note: 'mine' })
+    const [one, , three] = ['One', 'Two', 'Three'].map(preprint)
+    await write(['One', 'Two', 'Three'].map((title, i) => `@article{k${i}, title={${title}}, doi={10.1/${i}}}`).join('\n'))
+    await connectZotero()
+    await linkZotero(dir)
+    expect((await syncZotero(dir))?.doubts).toHaveLength(3)
+    const { collection } = (await readZotero(dir))!
+    await decideZotero(dir, 'k0', one)
+    await decideZotero(dir, 'k1', 'new')
+    await decideZotero(dir, 'k2', 'skip')
+    expect(zotero.items.get(one)).toMatchObject({ note: 'mine', itemType: 'preprint', collections: [collection] })
+    expect(titles()).toEqual(['One', 'Two', 'Three', 'Two'])
+    expect(zotero.items.get(three)?.collections).toEqual([])
+    zotero.writes.length = 0
+    expect(await syncZotero(dir)).toEqual({ count: 2, doubts: [], problems: [] })
+    expect(zotero.writes).toEqual([])
+    await expect(decideZotero(dir, 'k0', '../collections')).rejects.toThrow('not an item')
+    await expect(decideZotero(dir, 'gone', 'new')).rejects.toThrow('no longer in the project')
   })
 
   it('looks again for a work that the user has corrected, and forgets one that was removed', async () => {

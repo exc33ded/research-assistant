@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import type { ZoteroReport, ZoteroState, ZoteroStatus } from '../../shared/types'
 import { errorText } from './errors'
 
@@ -24,15 +24,28 @@ const STEPS: Record<Exclude<ZoteroState, 'ready'>, React.ReactNode> = {
   )
 }
 
+const KINDS: Record<string, string> = {
+  preprint: 'Preprint in Zotero', journalArticle: 'Article in Zotero', conferencePaper: 'Conference paper in Zotero', book: 'Book in Zotero',
+  bookSection: 'Chapter in Zotero', thesis: 'Thesis in Zotero', report: 'Report in Zotero'
+}
+
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 /** The references of a project, also in Zotero. */
-export function ZoteroPart({ project, onDone }: { project?: { dir: string; name: string }; onDone(): void }) {
+export function ZoteroPart({ project, onReport, onDone }: {
+  project?: { dir: string; name: string }
+  onReport?(report: ZoteroReport | null): void
+  onDone(): void
+}) {
   const [status, setStatus] = useState<ZoteroStatus | null>(null)
   const [report, setReport] = useState<ZoteroReport | null>(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const dir = project?.dir
+  const tell = useEffectEvent((next: ZoteroReport | null) => {
+    setReport(next)
+    onReport?.(next)
+  })
 
   const run = useCallback(
     async (what: string, action?: () => Promise<void>) => {
@@ -44,8 +57,8 @@ export function ZoteroPart({ project, onDone }: { project?: { dir: string; name:
         setStatus(now)
         if (dir && now.folder) {
           setBusy('Comparing your references with Zotero…')
-          setReport(await window.api.syncZotero(dir))
-        }
+          tell(await window.api.syncZotero(dir))
+        } else tell(null)
       } catch (e) {
         setError(errorText(e))
       }
@@ -56,6 +69,7 @@ export function ZoteroPart({ project, onDone }: { project?: { dir: string; name:
   useEffect(() => void run('Looking for Zotero…'), [run])
 
   const link = (collection?: string) => run('Making the folder ready…', () => window.api.linkZotero(dir!, collection))
+  const decide = (citeKey: string, choice: string) => run('Saving your choice…', () => window.api.decideZotero(dir!, citeKey, choice))
   const { state, connected, folder, isLost, sameName } = status ?? {}
 
   return (
@@ -93,16 +107,32 @@ export function ZoteroPart({ project, onDone }: { project?: { dir: string; name:
       )}
       {folder && report && report.doubts.length > 0 && (
         <>
-          <p>{count(report.doubts.length, 'paper')} may be in Zotero already, so the app did not add {report.doubts.length === 1 ? 'it' : 'them'}:</p>
+          <p>{count(report.doubts.length, 'paper')} may be in Zotero already. Is {report.doubts.length === 1 ? 'it' : 'each'} the same as the one below it?</p>
           <ul className="doubts">
             {report.doubts.map(({ citeKey, title, items }) => (
               <li key={citeKey}>
                 <strong>{title}</strong>
                 {items.map((item) => (
-                  <span key={item.key} className="muted">
-                    In Zotero{item.isTrashed && ', in the trash'}: {[item.title, item.author, item.year].filter(Boolean).join(', ')}
-                  </span>
+                  <div key={item.key} className="row">
+                    <span className="muted">
+                      {KINDS[item.kind] ?? 'In Zotero'}: {[item.title, item.author, item.year].filter(Boolean).join(', ')}
+                      {item.isTrashed && '. It is in the trash. To use it, restore it in Zotero and press Check again.'}
+                    </span>
+                    {!item.isTrashed && (
+                      <button disabled={!!busy} aria-label={`Use ${item.title}, ${item.year}`} onClick={() => decide(citeKey, item.key)}>
+                        Use this one
+                      </button>
+                    )}
+                  </div>
                 ))}
+                <div className="row">
+                  <button disabled={!!busy} aria-label={`Add ${title} as new`} onClick={() => decide(citeKey, 'new')}>
+                    No, add as new
+                  </button>
+                  <button disabled={!!busy} aria-label={`Leave out ${title}`} onClick={() => decide(citeKey, 'skip')}>
+                    Leave out of Zotero
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -119,7 +149,6 @@ export function ZoteroPart({ project, onDone }: { project?: { dir: string; name:
           <button
             disabled={!!busy}
             onClick={() => {
-              setReport(null)
               void run('Disconnecting…', () => window.api.unlinkZotero(dir!))
             }}
           >

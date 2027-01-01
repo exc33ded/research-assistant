@@ -380,6 +380,8 @@ export interface Api {
   linkZotero(dir: string, collection?: string): Promise<void>
   /** Leaves everything in Zotero as it is. */
   unlinkZotero(dir: string): Promise<void>
+  /** Settles a doubt: `choice` is the key of the item that it is, `new` to add it, or `skip` to leave it out. */
+  decideZotero(dir: string, citeKey: string, choice: string): Promise<void>
   /** Adds the references that are not in Zotero yet. Null when the project has no folder there or Zotero is closed. */
   syncZotero(dir: string): Promise<ZoteroReport | null>
   /** Adds or updates a paper, rewrites references.bib, and returns the paper with its final cite key. */

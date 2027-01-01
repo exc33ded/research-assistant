@@ -81,6 +81,8 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
   const [finding, setFinding] = useState(false)
   const [deleted, setDeleted] = useState<Deleted>(() => JSON.parse(localStorage.getItem(`deleted ${initial.dir}`) ?? '{}'))
   const [conflict, setConflict] = useState(false)
+  /** How many references may be in Zotero already. */
+  const [doubts, setDoubts] = useState(0)
   const [viewer, setViewer] = useState<{ paper: Paper; source?: Source; bytes: Uint8Array } | null>(null)
 
   const { dir } = project
@@ -203,7 +205,11 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
   useEffect(() => {
     const sync = () =>
       void window.api.syncZotero(dir).then(
-        (report) => report?.problems.length && setNotice(`Not everything could be added to Zotero: ${report.problems.join('; ')}`),
+        (report) => {
+          if (!report) return
+          setDoubts(report.doubts.length)
+          if (report.problems.length) setNotice(`Not everything could be added to Zotero: ${report.problems.join('; ')}`)
+        },
         (e) => setNotice(errorText(e))
       )
     // Papers often come one after another.
@@ -608,6 +614,11 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
             </PaperBox>
           </div>
           {referenceList}
+          {doubts > 0 && (
+            <button className="doubt" onClick={() => setSettings('zotero')}>
+              Zotero: {doubts} {doubts === 1 ? 'paper needs' : 'papers need'} your decision
+            </button>
+          )}
           <div className="app-actions" data-tour="settings">
             <button onClick={importDraft}>Import draft</button>
             <button onClick={() => setSettings('writing')}>Settings</button>
@@ -754,6 +765,7 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
         <Settings
           part={settings}
           project={project}
+          onZotero={(report) => setDoubts(report?.doubts.length ?? 0)}
           {...look}
           onAi={(status) => {
             setAi(status)

@@ -77,6 +77,7 @@ export const webApi: Window['api'] = {
   connectZotero: () => call('connectZotero'),
   linkZotero: (dir, collection) => call('linkZotero', dir, collection),
   unlinkZotero: (dir) => call('unlinkZotero', dir),
+  decideZotero: (dir, citeKey, choice) => call('decideZotero', dir, citeKey, choice),
   syncZotero: (dir) => call('syncZotero', dir),
   savePaper: (dir, paper, passages) => call('savePaper', dir, paper, passages),
   removePaper: (dir, paperId) => call('removePaper', dir, paperId),

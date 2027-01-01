@@ -306,7 +306,7 @@ export interface ZoteroLinks {
   /** The Zotero of this computer. Its keys mean nothing in another. */
   server: string
   collection: string
-  /** By cite key. The title tells when the user has corrected a paper, which is then another work. */
+  /** By cite key. The title tells when the user has corrected a paper, which is then another work. Without a key, it is left out of Zotero. */
   items: Record<string, { key: string; title: string }>
 }
 

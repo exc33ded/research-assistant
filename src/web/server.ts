@@ -122,6 +122,7 @@ const methods: Record<string, (...args: unknown[]) => Promise<unknown>> = {
   connectZotero: () => zotero.connectZotero(),
   linkZotero: async (dir, collection) => zotero.linkZotero(projectDir(dir), collection ? text(collection) : undefined),
   unlinkZotero: async (dir) => zotero.unlinkZotero(projectDir(dir)),
+  decideZotero: async (dir, citeKey, choice) => zotero.decideZotero(projectDir(dir), text(citeKey), text(choice)),
   syncZotero: async (dir) => zotero.syncZotero(projectDir(dir)),
   importDraft: (dir, tex, bibs) =>
     project.importDraft(projectDir(dir), {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { AiStatus } from '../../shared/types'
+import type { AiStatus, ZoteroReport } from '../../shared/types'
 import { AiPart } from './AiPart'
 import { LookupPart } from './LookupPart'
 import type { PreferenceProps } from './preferences'
@@ -11,7 +11,7 @@ export type SettingsPart = 'writing' | 'ai' | 'papers' | 'zotero'
 const THEMES = { system: 'Same as this computer', light: 'Light', dark: 'Dark' } as const
 const COLORS = { wine: 'Wine red', green: 'Green', blue: 'Blue', purple: 'Purple', gray: 'Gray' } as const
 
-export function Settings({ part: first, onAi, onTour, onClose, project, ...look }: PreferenceProps & {
+export function Settings({ part: first, onAi, onTour, onClose, project, onZotero, ...look }: PreferenceProps & {
   part: SettingsPart
   /** After the key or the AI settings have changed. */
   onAi?(status: AiStatus): void
@@ -20,6 +20,8 @@ export function Settings({ part: first, onAi, onTour, onClose, project, ...look 
   onClose(): void
   /** The one that is open. */
   project?: { dir: string; name: string }
+  /** After its references were compared with Zotero. */
+  onZotero?(report: ZoteroReport | null): void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [part, setPart] = useState(first)
@@ -67,7 +69,7 @@ export function Settings({ part: first, onAi, onTour, onClose, project, ...look 
       </div>
       {part === 'zotero' && (
         <div className="settings-part">
-          <ZoteroPart project={project} onDone={close} />
+          <ZoteroPart project={project} onReport={onZotero} onDone={close} />
         </div>
       )}
       <VersionLine />

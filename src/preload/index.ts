@@ -21,6 +21,7 @@ const methods: (keyof Api)[] = [
   'connectZotero',
   'linkZotero',
   'unlinkZotero',
+  'decideZotero',
   'syncZotero',
   'savePaper',
   'removePaper',

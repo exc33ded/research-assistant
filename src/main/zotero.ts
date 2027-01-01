@@ -236,6 +236,18 @@ export async function addPdf(parentItem: string, filename: string, bytes: Uint8A
 
 // ---- A project ----
 
+type ReadPdf = (citeKey: string) => Promise<{ name: string; bytes: Uint8Array } | null>
+
+/** Makes an item of the entry. Without its PDF, the work is still in Zotero, and the user can add the PDF there. */
+async function createWork(entry: BibEntry, collection: string, access: Access, readPdf: ReadPdf): Promise<{ item: ZoteroItem; problem?: string }> {
+  const { key, data } = await create('/items', toItem(entry, collection), access)
+  const problem = await readPdf(entry.key).then((pdf) => pdf && addPdf(key, pdf.name, pdf.bytes, access)).then(
+    () => undefined,
+    (error) => `${plainText(entry.fields.title)}: added without its PDF. ${error.message}`
+  )
+  return { item: complete(data as ZoteroItem), problem }
+}
+
 const isLinked = ({ key, fields }: BibEntry, { items }: ZoteroLinks) => items[key]?.title === compactTitle(plainText(fields.title))
 
 /**
@@ -243,8 +255,7 @@ const isLinked = ({ key, fields }: BibEntry, { items }: ZoteroLinks) => items[ke
  * `save` is called after each work, so that a stop halfway loses nothing. What was created just before is found again by its details.
  */
 export async function syncReferences(
-  bib: string, links: ZoteroLinks, access: Access,
-  readPdf: (citeKey: string) => Promise<{ name: string; bytes: Uint8Array } | null>,
+  bib: string, links: ZoteroLinks, access: Access, readPdf: ReadPdf,
   save: (links: ZoteroLinks) => Promise<void>
 ): Promise<ZoteroReport> {
   const entries = parseBib(bib).filter(({ key, fields }) => key && fields.title)
@@ -266,11 +277,10 @@ export async function syncReferences(
       let itemKey = match?.item.key
       if (itemKey) await addToCollection(itemKey, links.collection, access)
       else {
-        const { key, data } = await create('/items', toItem(entry, links.collection), access)
-        itemKey = key
-        items.push(complete(data as ZoteroItem))
-        // Without its PDF, the work is still in Zotero, and the user can add the PDF there.
-        await readPdf(entry.key).then((pdf) => pdf && addPdf(key, pdf.name, pdf.bytes, access)).catch((error) => problems.push(`${title}: added without its PDF. ${error.message}`))
+        const { item, problem } = await createWork(entry, links.collection, access, readPdf)
+        itemKey = item.key
+        items.push(item)
+        if (problem) problems.push(problem)
       }
       links = { ...links, items: { ...links.items, [entry.key]: { key: itemKey, title: compactTitle(title) } } }
       await save(links)
@@ -280,7 +290,7 @@ export async function syncReferences(
       problems.push(`${title}: ${error.message}`)
     }
   }
-  return { count: Object.keys(links.items).length, doubts, problems }
+  return { count: Object.values(links.items).filter(({ key }) => key).length, doubts, problems }
 }
 
 const shown = ({ key, title, creators, date, itemType, deleted }: ZoteroItem) => ({
@@ -327,6 +337,42 @@ export async function connectZotero(): Promise<void> {
 
 const syncs = createQueue()
 
+async function worksOf(dir: string): Promise<{ bib: string; pdfOf: ReadPdf }> {
+  const { bib, files } = await readReferences(dir)
+  return {
+    bib,
+    async pdfOf(citeKey) {
+      const name = files.get(citeKey)
+      return name ? { name, bytes: await readPdf(dir, name) } : null
+    }
+  }
+}
+
+/** What the user says about a doubtful work: the item that it is, `new` or `skip`. */
+export const decideZotero = (dir: string, citeKey: string, choice: string): Promise<void> =>
+  syncs(0, async () => {
+    const links = await readZotero(dir)
+    const access = await accessNow()
+    if (!links || !access || links.server !== access.server) throw new Error('Zotero is closed, or no longer lets this app in.')
+    const { bib, pdfOf } = await worksOf(dir)
+    const entry = parseBib(bib).find(({ key }) => key === citeKey)
+    if (!entry) throw new Error('This reference is no longer in the project.')
+    let key = ''
+    let problem: string | undefined
+    if (choice === 'new') {
+      const made = await createWork(entry, links.collection, access, pdfOf)
+      key = made.item.key
+      problem = made.problem
+    } else if (choice !== 'skip') {
+      // It becomes part of an address.
+      if (!/^[A-Z0-9]{8}$/.test(choice)) throw new Error('That is not an item in Zotero.')
+      await addToCollection(choice, links.collection, access)
+      key = choice
+    }
+    await saveZotero(dir, { ...links, items: { ...links.items, [citeKey]: { key, title: compactTitle(plainText(entry.fields.title)) } } })
+    if (problem) throw new Error(problem)
+  })
+
 export const linkZotero = (dir: string, collection?: string): Promise<void> =>
   syncs(0, async () => {
     const access = await accessNow()
@@ -344,11 +390,7 @@ export const syncZotero = (dir: string): Promise<ZoteroReport | null> =>
     if (!access || links.server !== access.server) return null
     // Zotero would put the works nowhere.
     if (!(await readCollections(access)).some(({ key }) => key === links.collection)) return null
-    const { bib, files } = await readReferences(dir)
-    const pdfOf = async (citeKey: string) => {
-      const name = files.get(citeKey)
-      return name ? { name, bytes: await readPdf(dir, name) } : null
-    }
+    const { bib, pdfOf } = await worksOf(dir)
     try {
       return await syncReferences(bib, links, access, pdfOf, (next) => saveZotero(dir, next))
     } catch (error) {
