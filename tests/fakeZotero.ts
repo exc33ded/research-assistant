@@ -64,9 +64,16 @@ export async function fakeZotero(port = 0) {
       const key = at === '/items' ? fake.add(object) : fake.addCollection(object.name)
       return send(200, { successful: { 0: { key, data: (at === '/items' ? fake.items : fake.collections).get(key) } }, failed: {} })
     }
+    const inFolder = /^\/collections\/(\w+)\/items\/top$/.exec(at)?.[1]
+    if (inFolder) return send(200, [...fake.items.values()].filter((data) => data.collections.includes(inFolder) && !data.deleted).map((data) => ({ data })))
+    const parent = /^\/items\/(\w+)\/children$/.exec(at)?.[1]
+    if (parent) return send(200, [...fake.items.values()].filter((data) => data.parentItem === parent).map((data) => ({ data })))
+    const viewed = /^\/items\/(\w+)\/file\/view\/url$/.exec(at)?.[1]
+    if (viewed) return send(200, fake.items.get(viewed)!.path)
     const [, key, isFile] = /^\/items\/(\w+)(\/file)?$/.exec(at) ?? []
     const item = fake.items.get(key)
     if (!item) return send(404)
+    if (searchParams.get('format') === 'bibtex') return send(200, item.bibtex)
     if (isFile && isForm) {
       const form = new URLSearchParams(body.toString())
       return form.get('upload') ? send(204) : send(200, { url: `${fake.url}/api/local/uploads/${key}`, uploadKey: key })

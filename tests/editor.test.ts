@@ -3,7 +3,7 @@ import { history, undo } from '@codemirror/commands'
 import { EditorState, type Transaction } from '@codemirror/state'
 import { type EditorView, EditorView as View, keymap } from '@codemirror/view'
 import { describe, expect, it, vi } from 'vitest'
-import { citationLabels, libraryPapers } from '../src/renderer/src/editor/citations'
+import { citationLabels, libraryPapers, libraryReferences } from '../src/renderer/src/editor/citations'
 import { completeCitation } from '../src/renderer/src/editor/completion'
 import { findCitations, insertCitation, isProse } from '../src/renderer/src/editor/latex'
 import type { Paper } from '../src/shared/types'
@@ -164,6 +164,18 @@ describe('citation picker', () => {
     'me@|', 'jacob.devlin@dev|', 'a1@dev|', 'é@dev|', '\\@|', '@ dev|', '@zzz|', '% @dev|', '@dev\n|', 'text|',
     '\\begin{verbatim}\n@dev|', '\\url{@dev|}', '@@dev|',
   ])('stays closed for %s', (marked) => expect(complete(marked)).toBeNull())
+
+  it('offers references without a PDF after the papers, and cites them', () => {
+    const reference = { key: 'devlin2014fast', name: 'Devlin 2014', title: 'Fast and Robust Models', authors: ['Jacob Devlin'], year: '2014', url: '' }
+    const { text, pos } = at('So. @devlin|')
+    const state = EditorState.create({ doc: text, selection: { anchor: pos }, extensions: [libraryPapers.of(library), libraryReferences.of([reference])] })
+    const { options, from } = completeCitation(new CompletionContext(state, state.selection.main.head, false))!
+    expect(options.map((o) => o.label)).toEqual([devlin.title, reference.title, 'scan-devlin.pdf'])
+    expect(options[1].detail).toBe('Devlin 2014 · devlin2014fast · no PDF')
+    const view = fakeView(state)
+    ;(options[1].apply as (v: EditorView, c: unknown, from: number, to: number) => void)(view as unknown as EditorView, options[1], from, state.selection.main.head)
+    expect(view.state.doc.toString()).toBe('So~\\cite{devlin2014fast}. ')
+  })
 
   it('puts the author match first and explains papers that cannot be cited', () => {
     const options = complete('@devlin|')!.options

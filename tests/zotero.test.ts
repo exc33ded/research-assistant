@@ -1,9 +1,10 @@
 import * as fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { addPdfs, createProject, readZotero, savePaper } from '../src/main/project'
-import { connectZotero, decideZotero, findItem, linkZotero, syncZotero, toItem, unlinkZotero, type ZoteroItem, zoteroStatus } from '../src/main/zotero'
+import { addPdfs, createProject, openProject, readZotero, savePaper } from '../src/main/project'
+import { bringFromZotero, connectZotero, decideZotero, findItem, linkZotero, syncZotero, toItem, unlinkZotero, type ZoteroItem, zoteroOthers, zoteroStatus } from '../src/main/zotero'
 import { parseBib } from '../src/shared/bibtex'
 import { fakeZotero } from './fakeZotero'
 
@@ -159,6 +160,54 @@ describe('a project and its folder', () => {
     expect(zotero.writes).toEqual([])
     await expect(decideZotero(dir, 'k0', '../collections')).rejects.toThrow('not an item')
     await expect(decideZotero(dir, 'gone', 'new')).rejects.toThrow('no longer in the project')
+  })
+
+  it('brings a paper from the folder, with its PDF and without anything private', async () => {
+    await connectZotero()
+    const folder = zotero.addCollection('Speech translation')
+    const stored = path.join(root, 'In Zotero.pdf')
+    await fs.writeFile(stored, '%PDF-1.4 from Zotero')
+    // As Zotero 10.0.12 writes it.
+    const bibtex = String.raw`@misc{muller_uber_2017,
+	title = {Über \{speech\} \& 50\% {BERT}},
+	doi = {10.48550/arXiv.1706.03762},
+	abstract = {An abstract},
+	author = {Müller, Jürgen and {The Team}},
+	month = jun,
+	year = {2017},
+	note = {my secret note},
+	keywords = {private},
+	annote = {child note},
+	file = {PDF:C\:\\Users\\someone\\In Zotero.pdf:application/pdf},
+}`
+    const key = zotero.add({ itemType: 'preprint', title: 'Über {speech} & 50% BERT', DOI: '10.48550/arXiv.1706.03762', collections: [folder], bibtex })
+    zotero.add({ itemType: 'attachment', parentItem: key, contentType: 'application/pdf', linkMode: 'imported_file', path: pathToFileURL(stored).href })
+    const online = zotero.add({ itemType: 'book', title: 'Only online', collections: [folder], bibtex: '@book{o, title={Only online}}' })
+    zotero.add({ itemType: 'attachment', parentItem: online, contentType: 'application/pdf', linkMode: 'imported_file', path: pathToFileURL(path.join(root, 'gone.pdf')).href })
+    zotero.add({ itemType: 'case', title: undefined, caseName: 'A court case', collections: [folder] })
+    await linkZotero(dir, folder)
+    await syncZotero(dir)
+    expect((await zoteroOthers(dir)).map(({ title }) => title)).toEqual(['Über {speech} & 50% BERT', 'Only online', 'A court case'])
+
+    zotero.writes.length = 0
+    const { reference, pdf, isPdfMissing } = await bringFromZotero(dir, key)
+    expect(reference).toMatchObject({ title: 'Über {speech} & 50% BERT', authors: ['Jürgen Müller', 'The Team'], year: '2017', origin: { from: 'zotero' } })
+    expect([pdf?.file, isPdfMissing]).toEqual(['In Zotero.pdf', false])
+    const bib = await fs.readFile(path.join(dir, 'references.bib'), 'utf8')
+    expect(bib).toContain('10.48550/arXiv.1706.03762')
+    expect(bib).not.toMatch(/secret|private|child note|An abstract|Users/)
+    // Read by the window, it takes over the entry and its key.
+    await savePaper(dir, { ...pdf!, ...reference!, citeKey: '', status: 'confirmed', searchable: true, pageCount: 1 })
+    const project = await openProject(dir)
+    expect(project.papers.map(({ citeKey }) => citeKey)).toEqual([reference!.key])
+    expect(project.references.map(({ key }) => key)).toEqual(['a', 'b'])
+
+    expect(await bringFromZotero(dir, online)).toMatchObject({ pdf: null, isPdfMissing: true })
+    // Nothing is brought twice or sent back.
+    expect((await zoteroOthers(dir)).map(({ title }) => title)).toEqual(['A court case'])
+    expect(await bringFromZotero(dir, key)).toMatchObject({ reference: null, pdf: null })
+    expect(await syncZotero(dir)).toMatchObject({ count: 4, doubts: [] })
+    expect(zotero.writes).toEqual([])
   })
 
   it('looks again for a work that the user has corrected, and forgets one that was removed', async () => {

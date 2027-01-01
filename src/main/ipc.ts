@@ -181,6 +181,8 @@ export function registerIpc(win: BrowserWindow): void {
     linkZotero: async (dir, collection) => zotero.linkZotero(projectDir(dir), collection ? text(collection) : undefined),
     unlinkZotero: async (dir) => zotero.unlinkZotero(projectDir(dir)),
     decideZotero: async (dir, citeKey, choice) => zotero.decideZotero(projectDir(dir), text(citeKey), text(choice)),
+    zoteroOthers: async (dir) => zotero.zoteroOthers(projectDir(dir)),
+    bringFromZotero: async (dir, itemKey) => zotero.bringFromZotero(projectDir(dir), text(itemKey)),
     syncZotero: async (dir) => zotero.syncZotero(projectDir(dir)),
 
     async importDraft(dir) {

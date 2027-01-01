@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useState } from 'react'
-import type { ZoteroReport, ZoteroState, ZoteroStatus } from '../../shared/types'
+import type { ZoteroOther, ZoteroReport, ZoteroState, ZoteroStatus } from '../../shared/types'
 import { errorText } from './errors'
 
 /** What to do first, as long as Zotero cannot be used. */
@@ -32,13 +32,18 @@ const KINDS: Record<string, string> = {
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 /** The references of a project, also in Zotero. */
-export function ZoteroPart({ project, onReport, onDone }: {
+export function ZoteroPart({ project, onReport, onBring, onDone }: {
   project?: { dir: string; name: string }
   onReport?(report: ZoteroReport | null): void
+  /** Brings these from Zotero into the project. */
+  onBring?(others: ZoteroOther[]): void
   onDone(): void
 }) {
   const [status, setStatus] = useState<ZoteroStatus | null>(null)
   const [report, setReport] = useState<ZoteroReport | null>(null)
+  const [others, setOthers] = useState<ZoteroOther[]>([])
+  /** Those the user does not want in the project. */
+  const [unwanted, setUnwanted] = useState<string[]>([])
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const dir = project?.dir
@@ -58,7 +63,11 @@ export function ZoteroPart({ project, onReport, onDone }: {
         if (dir && now.folder) {
           setBusy('Comparing your references with Zotero…')
           tell(await window.api.syncZotero(dir))
-        } else tell(null)
+          setOthers(await window.api.zoteroOthers(dir))
+        } else {
+          tell(null)
+          setOthers([])
+        }
       } catch (e) {
         setError(errorText(e))
       }
@@ -70,6 +79,7 @@ export function ZoteroPart({ project, onReport, onDone }: {
 
   const link = (collection?: string) => run('Making the folder ready…', () => window.api.linkZotero(dir!, collection))
   const decide = (citeKey: string, choice: string) => run('Saving your choice…', () => window.api.decideZotero(dir!, citeKey, choice))
+  const wanted = others.filter(({ key }) => !unwanted.includes(key))
   const { state, connected, folder, isLost, sameName } = status ?? {}
 
   return (
@@ -137,6 +147,32 @@ export function ZoteroPart({ project, onReport, onDone }: {
             ))}
           </ul>
         </>
+      )}
+      {folder && onBring && others.length > 0 && (
+        <details open={others.length <= 8}>
+          <summary>
+            {others.length === 1 ? '1 paper in this folder is' : `${others.length} papers in this folder are`} not in your project
+          </summary>
+          <fieldset>
+            {others.map(({ key, title, author, year }) => (
+              <label className="check" key={key}>
+                <input
+                  type="checkbox"
+                  checked={!unwanted.includes(key)}
+                  onChange={(e) => setUnwanted(e.target.checked ? unwanted.filter((other) => other !== key) : [...unwanted, key])}
+                />
+                <span>
+                  {title} <span className="muted">{[author, year].filter(Boolean).join(', ')}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <p>
+            <button disabled={!!busy || wanted.length === 0} onClick={() => onBring(wanted)}>
+              Bring {count(wanted.length, 'paper')} into the project
+            </button>
+          </p>
+        </details>
       )}
       {(error || (report && report.problems.length > 0)) && (
         <p className="error" role="alert">

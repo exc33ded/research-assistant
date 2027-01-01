@@ -76,10 +76,11 @@ function ReferenceList({ references, cited, query, onDelete }: Props) {
   )
 }
 
-/** The works in references.bib without a PDF: those that were found online, and those from an imported file. */
+/** The works in references.bib without a PDF: those that were found online, and those from Zotero or an imported file. */
 export function References({ onFind, ...props }: Props & { onFind(): void }) {
   const online = props.references.filter(({ origin }) => origin?.from === 'web')
-  const others = props.references.filter(({ origin }) => origin?.from !== 'web')
+  const fromZotero = props.references.filter(({ origin }) => origin?.from === 'zotero')
+  const others = props.references.filter((reference) => !online.includes(reference) && !fromZotero.includes(reference))
   return (
     <>
       <PaperBox name="Found online" count={online.length} action={<button onClick={onFind}>Find online</button>}>
@@ -88,13 +89,16 @@ export function References({ onFind, ...props }: Props & { onFind(): void }) {
         </p>
         {online.length > 0 && <ReferenceList {...props} references={online} />}
       </PaperBox>
-      {others.length > 0 && (
-        <PaperBox name="From your .bib file" count={others.length}>
-          <details key={String(!!props.query)} open={!!props.query || others.length <= MOST_OPEN}>
-            <summary>Show the list</summary>
-            <ReferenceList {...props} references={others} />
-          </details>
-        </PaperBox>
+      {[{ name: 'From Zotero, without a PDF', references: fromZotero }, { name: 'From your .bib file', references: others }].map(
+        ({ name, references }) =>
+          references.length > 0 && (
+            <PaperBox key={name} name={name} count={references.length}>
+              <details key={String(!!props.query)} open={!!props.query || references.length <= MOST_OPEN}>
+                <summary>Show the list</summary>
+                <ReferenceList {...props} references={references} />
+              </details>
+            </PaperBox>
+          )
       )}
     </>
   )

@@ -49,9 +49,9 @@ export interface Project {
   review: Review
 }
 
-/** Where a reference came from: an online database, or a .bib file that was imported. */
+/** Where a reference came from: an online database, a .bib file that was imported, or the user's Zotero. */
 export interface Origin {
-  from: 'web' | 'file'
+  from: 'web' | 'file' | 'zotero'
   /** Of the database or the file. */
   name: string
 }
@@ -340,6 +340,23 @@ export interface ZoteroReport {
   problems: string[]
 }
 
+/** An item in the project's folder in Zotero that the project does not have. */
+export interface ZoteroOther {
+  key: string
+  title: string
+  author: string
+  year: string
+}
+
+export interface Brought {
+  /** With BibTeX that holds nothing private. Null when the project had the work already. */
+  reference: (Reference & { bibtex: string }) | null
+  /** Its PDF, copied into the project but not read yet. */
+  pdf: PdfFile | null
+  /** Zotero knows a PDF, but it is not on this computer. */
+  isPdfMissing: boolean
+}
+
 /** What the window can ask the main process to do. Exposed as window.api. */
 export interface Api {
   recentProjects(): Promise<RecentProject[]>
@@ -382,6 +399,10 @@ export interface Api {
   unlinkZotero(dir: string): Promise<void>
   /** Settles a doubt: `choice` is the key of the item that it is, `new` to add it, or `skip` to leave it out. */
   decideZotero(dir: string, citeKey: string, choice: string): Promise<void>
+  /** What the project's folder in Zotero holds and the project does not. Empty when Zotero cannot be used. */
+  zoteroOthers(dir: string): Promise<ZoteroOther[]>
+  /** Adds one of them to references.bib, and copies its PDF. */
+  bringFromZotero(dir: string, itemKey: string): Promise<Brought>
   /** Adds the references that are not in Zotero yet. Null when the project has no folder there or Zotero is closed. */
   syncZotero(dir: string): Promise<ZoteroReport | null>
   /** Adds or updates a paper, rewrites references.bib, and returns the paper with its final cite key. */

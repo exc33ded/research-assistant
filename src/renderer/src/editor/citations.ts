@@ -39,7 +39,7 @@ export function citedTimes(citations: Citation[]): Map<string, number> {
 }
 
 export const originOf = ({ origin }: Reference) =>
-  !origin ? 'Origin not known' : origin.from === 'web' ? `Found online, ${origin.name}` : `From the file ${origin.name}`
+  !origin ? 'Origin not known' : origin.from === 'zotero' ? 'From Zotero' : origin.from === 'web' ? `Found online, ${origin.name}` : `From the file ${origin.name}`
 
 type OpenPaper = (paper: Paper, source?: Source) => void
 

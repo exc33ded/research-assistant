@@ -364,5 +364,5 @@ function plainEntry({ title, authors, year, doi, arxivId, url }: Work): string {
 
 /** Adds the work to references.bib and returns its key. */
 export async function addWork(dir: string, work: Work, fetchFn: typeof fetch = fetch): Promise<Reference> {
-  return addEntry(dir, work, (await bibtexOf(work, fetchFn)) ?? plainEntry(work))
+  return addEntry(dir, work, (await bibtexOf(work, fetchFn)) ?? plainEntry(work), { from: 'web', name: work.source })
 }

@@ -1,13 +1,15 @@
 import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { type BibEntry, parseBib } from '../shared/bibtex.ts'
 import { address, plainText } from '../shared/latexText.ts'
 import { compactTitle, isSameTitle, isSubtitle } from '../shared/title.ts'
-import type { ZoteroCollection, ZoteroDoubt, ZoteroReport, ZoteroState, ZoteroStatus } from '../shared/types.ts'
+import type { Brought, ZoteroCollection, ZoteroDoubt, ZoteroOther, ZoteroReport, ZoteroState, ZoteroStatus } from '../shared/types.ts'
 import { createQueue } from './bibliography.ts'
 import { readKeys, saveKeys } from './keys.ts'
-import { readPdf, readReferences, readZotero, removeZotero, saveZotero, type ZoteroLinks } from './project.ts'
-import { doiOf, isGroup, readPerson, splitNames } from './references.ts'
+import { addEntry, addPdfs, readPdf, readReferences, readZotero, removeZotero, saveZotero, type ZoteroLinks } from './project.ts'
+import { doiOf, isGroup, readPerson, referenceOf, splitNames } from './references.ts'
 
 /** What the app reads of an item in Zotero. Everything else in it stays as it is. */
 export interface ZoteroItem {
@@ -182,13 +184,15 @@ async function create(path: string, object: Record<string, unknown>, access: Acc
   return successful[0]
 }
 
-export async function readItems(access: Access): Promise<ZoteroItem[]> {
-  const items: { data: ZoteroItem }[] = await (await ask('/items/top?includeTrashed=1', access)).json()
+export async function readItems(access: Access, where = '/items/top?includeTrashed=1'): Promise<ZoteroItem[]> {
+  const items: { data: ZoteroItem }[] = await (await ask(where, access)).json()
   return items.map(({ data }) => complete(data)).filter(({ itemType }) => !['attachment', 'note', 'annotation'].includes(itemType))
 }
 
 /** Some types have no title or date, such as a court case. */
-const complete = (item: Partial<ZoteroItem>) => ({ title: '', creators: [], date: '', collections: [], ...item }) as unknown as ZoteroItem
+/** A court case, a law and an email have another name for their title. */
+const complete = (item: Partial<ZoteroItem> & { caseName?: string; nameOfAct?: string; subject?: string }) =>
+  ({ title: item.caseName ?? item.nameOfAct ?? item.subject ?? '', creators: [], date: '', collections: [], ...item }) as unknown as ZoteroItem
 
 export async function readCollections(access: Access): Promise<ZoteroCollection[]> {
   const found: { data: ZoteroCollection & { deleted?: boolean } }[] = await (await ask('/collections', access)).json()
@@ -348,12 +352,22 @@ async function worksOf(dir: string): Promise<{ bib: string; pdfOf: ReadPdf }> {
   }
 }
 
+async function connectionOf(dir: string): Promise<{ links: ZoteroLinks; access: Access }> {
+  const links = await readZotero(dir)
+  const access = await accessNow()
+  if (!links || !access || links.server !== access.server) throw new Error('Zotero is closed, or no longer lets this app in.')
+  return { links, access }
+}
+
+/** It becomes part of an address. */
+function checkItemKey(key: string) {
+  if (!/^[A-Z0-9]{8}$/.test(key)) throw new Error('That is not an item in Zotero.')
+}
+
 /** What the user says about a doubtful work: the item that it is, `new` or `skip`. */
 export const decideZotero = (dir: string, citeKey: string, choice: string): Promise<void> =>
   syncs(0, async () => {
-    const links = await readZotero(dir)
-    const access = await accessNow()
-    if (!links || !access || links.server !== access.server) throw new Error('Zotero is closed, or no longer lets this app in.')
+    const { links, access } = await connectionOf(dir)
     const { bib, pdfOf } = await worksOf(dir)
     const entry = parseBib(bib).find(({ key }) => key === citeKey)
     if (!entry) throw new Error('This reference is no longer in the project.')
@@ -364,8 +378,7 @@ export const decideZotero = (dir: string, citeKey: string, choice: string): Prom
       key = made.item.key
       problem = made.problem
     } else if (choice !== 'skip') {
-      // It becomes part of an address.
-      if (!/^[A-Z0-9]{8}$/.test(choice)) throw new Error('That is not an item in Zotero.')
+      checkItemKey(choice)
       await addToCollection(choice, links.collection, access)
       key = choice
     }
@@ -398,4 +411,62 @@ export const syncZotero = (dir: string): Promise<ZoteroReport | null> =>
       await saveKeys({ zotero: undefined })
       throw new Error('Zotero no longer lets this app in. Connect it again under Settings, Zotero.')
     }
+  })
+
+// ---- From Zotero into the project ----
+
+export const zoteroOthers = (dir: string): Promise<ZoteroOther[]> =>
+  syncs(0, async () => {
+    const connection = await connectionOf(dir).catch(() => null)
+    if (!connection) return []
+    const { links, access } = connection
+    const known = new Set(Object.values(links.items).map(({ key }) => key))
+    const items = await readItems(access, `/collections/${links.collection}/items/top`)
+    return items.filter(({ key, title }) => title && !known.has(key)).map((item) => {
+      const { key, title, author, year } = shown(item)
+      return { key, title, author, year }
+    })
+  })
+
+/** Zotero also exports these. references.bib is for others to see: it goes to Overleaf with the draft. */
+const PRIVATE = ['file', 'note', 'annote', 'keywords', 'abstract']
+
+function publicEntry({ type, key, fields }: BibEntry): string {
+  const lines = Object.entries(fields).filter(([name]) => !PRIVATE.includes(name)).map(([name, value]) => `  ${name} = {${value}}`)
+  return `@${type}{${key},\n${lines.join(',\n')}\n}`
+}
+
+/** The first PDF of the item. A file that Zotero keeps only online has an address here too. */
+async function pdfOfItem(itemKey: string, access: Access): Promise<{ name: string; bytes: Uint8Array } | 'missing' | null> {
+  const children: { data: { key: string; contentType?: string; linkMode?: string; deleted?: number } }[] = await (await ask(`/items/${itemKey}/children`, access)).json()
+  const pdf = children.find(({ data }) => data.contentType === 'application/pdf' && data.linkMode !== 'linked_url' && !data.deleted)
+  if (!pdf) return null
+  try {
+    const file = fileURLToPath((await (await ask(`/items/${pdf.data.key}/file/view/url`, access)).text()).trim())
+    return { name: `${path.parse(file).name}.pdf`, bytes: await readFile(file) }
+  } catch {
+    return 'missing'
+  }
+}
+
+export const bringFromZotero = (dir: string, itemKey: string): Promise<Brought> =>
+  syncs(0, async () => {
+    checkItemKey(itemKey)
+    const { links, access } = await connectionOf(dir)
+    const item = complete((await (await ask(`/items/${itemKey}`, access)).json()).data)
+    const { bib } = await readReferences(dir)
+    const link = (key: string, title: string) => saveZotero(dir, { ...links, items: { ...links.items, [key]: { key: itemKey, title: compactTitle(title) } } })
+    const own = parseBib(bib).find((entry) => entry.fields.title && 'item' in (findItem(entry, [item], links.collection) ?? {}))
+    if (own) {
+      await link(own.key, plainText(own.fields.title))
+      return { reference: null, pdf: null, isPdfMissing: false }
+    }
+    const entry = parseBib(await (await ask(`/items/${itemKey}?format=bibtex`, access)).text())[0]
+    if (!entry?.fields.title) throw new Error(`Zotero has no reference for “${item.title}”.`)
+    const bibtex = publicEntry(entry)
+    const reference = await addEntry(dir, referenceOf(entry), bibtex, { from: 'zotero', name: 'Zotero' })
+    await link(reference.key, reference.title)
+    const found = await pdfOfItem(itemKey, access)
+    const [pdf = null] = found && found !== 'missing' ? await addPdfs(dir, [found]) : []
+    return { reference: { ...reference, bibtex }, pdf, isPdfMissing: found === 'missing' }
   })

@@ -1,5 +1,5 @@
 import { type DragEvent, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import type { AddedPdfs, AiStatus, ExportFormat, Paper, PdfFile, Project, Reference, Source } from '../../shared/types'
+import type { AddedPdfs, AiStatus, BibCandidate, ExportFormat, Paper, PdfFile, Project, Reference, Source, ZoteroOther } from '../../shared/types'
 import { ReviewPanel } from './ReviewPanel'
 import { ENGLISH, type English } from './editor/grammar'
 import type { Reviewer, ReviewerState } from './editor/reviewer'
@@ -266,7 +266,7 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
     })
 
   /** Reads a PDF, looks it up and saves it. A PDF that cannot be read is still listed, so it can be fixed or removed. */
-  async function addPdf(pdf: PdfFile): Promise<{ paper: Paper; problem?: string }> {
+  async function addPdf(pdf: PdfFile, known?: Omit<BibCandidate, 'source'>): Promise<{ paper: Paper; problem?: string }> {
     let problem: string | undefined
     // Only now, or a hundred PDFs would be in memory at once.
     const bytes = await window.api.readPdf(dir, pdf.file)
@@ -275,8 +275,8 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
       problem = locked ? `${pdf.file} is password-protected` : `${pdf.file} is damaged or not a real PDF`
       return { passages: [], firstPagesText: '', metadataTitle: '', pageCount: 0, searchable: false }
     })
-    const found = problem
-      ? null
+    const found = known || problem
+      ? known
       : await window.api.identify(extracted.firstPagesText, extracted.metadataTitle).catch((e) => {
           problem = `${pdf.file} was added but not looked up (${errorText(e)})`
           return null
@@ -326,6 +326,33 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
       setAdding('')
       if (files.length) void preparePapers(true)
       if (problems.length) setNotice(`Some PDFs need attention: ${problems.join('; ')}. Use “Add details” on a listed paper to try again.`)
+    }).finally(() => setAdding(''))
+
+  const bringFromZotero = (others: ZoteroOther[]) =>
+    attempt(async () => {
+      const problems: string[] = []
+      for (const [i, { key, title }] of others.entries()) {
+        setAdding(`Bringing ${i + 1} of ${others.length} from Zotero: ${title}`)
+        try {
+          const { reference, pdf, isPdfMissing } = await window.api.bringFromZotero(dir, key)
+          if (isPdfMissing) problems.push(`${title} came without its PDF, which is not on this computer. Open it once in Zotero, then add the PDF here`)
+          if (!reference) continue
+          if (!pdf) {
+            addedWork(reference)
+            continue
+          }
+          const { paper, problem } = await addPdf(pdf, { ...reference, confident: true })
+          if (problem) problems.push(problem)
+          setPapers((all) => [...all.filter((p) => p.id !== paper.id), paper])
+          // The paper has taken over its entry.
+          setProject((p) => ({ ...p, references: p.references.filter(({ key }) => key !== paper.citeKey) }))
+          void preparePapers(false)
+        } catch (e) {
+          problems.push(`${title}: ${errorText(e)}`)
+        }
+      }
+      void preparePapers(true)
+      if (problems.length) setNotice(`Some papers need attention: ${problems.join('; ')}.`)
     }).finally(() => setAdding(''))
 
   /** PDFs are papers, wherever they are dropped. The browser would open them instead of the app. */
@@ -765,6 +792,7 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
         <Settings
           part={settings}
           project={project}
+          onBring={(others) => void bringFromZotero(others)}
           onZotero={(report) => setDoubts(report?.doubts.length ?? 0)}
           {...look}
           onAi={(status) => {

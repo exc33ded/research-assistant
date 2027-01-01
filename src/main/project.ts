@@ -210,7 +210,7 @@ async function readProject(dir: string): Promise<Project> {
 }
 
 const isOrigin = (value: unknown): value is Origin =>
-  isObject(value) && (value.from === 'web' || value.from === 'file') && typeof value.name === 'string'
+  isObject(value) && ['web', 'file', 'zotero'].includes(value.from as string) && typeof value.name === 'string'
 
 /** Where references without a PDF came from, by key. It is only shown, so a damaged file is simply replaced. */
 async function readOrigins(dir: string): Promise<Map<string, Origin>> {
@@ -422,7 +422,7 @@ export function savePaper(dir: string, paper: Paper, passages?: Passage[]): Prom
 }
 
 /** Adds a work without a PDF to references.bib, unless it is already there. Returns its key. */
-export function addEntry(dir: string, { title, authors, year, source }: Work, bibtex: string): Promise<Reference> {
+export function addEntry(dir: string, { title, authors, year }: Pick<Work, 'title' | 'authors' | 'year'>, bibtex: string, origin: Origin): Promise<Reference> {
   return inOrder(dir, async () => {
     const bib = (await readText(bibFile(dir))) ?? ''
     const entries = parseBib(bib)
@@ -433,7 +433,6 @@ export function addEntry(dir: string, { title, authors, year, source }: Work, bi
     const entry = parseBib(bibtex)[0]
     if (!entry) throw new Error('The BibTeX for this paper is not a valid entry.')
     await writeSafely(bibFile(dir), mergeBib(bib, [{ key, bibtex: setKey(entry.raw, key) }], []))
-    const origin: Origin = { from: 'web', name: source }
     await addOrigins(dir, [[key, origin]])
     return { ...referenceOf({ ...entry, key }), origin }
   })

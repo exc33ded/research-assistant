@@ -53,6 +53,24 @@ test('a project gets a folder in Zotero, and new references go there by themselv
     await settings.getByRole('button', { name: 'Done' }).click()
     await expect(page.getByRole('button', { name: /your decision/ })).toBeHidden()
 
+    // A paper that the user puts into the folder in Zotero.
+    const folder = [...zotero.collections.values()].find(({ name }) => name === 'Speech translation')!.key
+    zotero.add({ itemType: 'book', title: 'Chosen in Zotero', date: '2021', creators: [{ lastName: 'Zed' }], collections: [folder], bibtex: '@book{z, title={Chosen in Zotero}, author={Zed, Ann}, year={2021}, file={C:/secret.pdf}}' })
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await settings.getByRole('button', { name: 'Zotero' }).click()
+    await expect(settings.getByText('1 paper in this folder is not in your project')).toBeVisible()
+    await page.screenshot({ path: 'test-results/zotero-others.png' })
+    await settings.getByRole('button', { name: 'Bring 1 paper into the project' }).click()
+    await expect(page.getByRole('region', { name: 'From Zotero, without a PDF' }).getByText('Chosen in Zotero')).toBeVisible()
+    await page.locator('.cm-content').getByText('Introduction').click()
+    await page.keyboard.press('End')
+    await page.keyboard.type('\nAs shown before. @chosen')
+    await expect(page.locator('.cm-tooltip-autocomplete').getByText('no PDF')).toBeVisible()
+    await page.screenshot({ path: 'test-results/zotero-cite.png' })
+    await page.waitForTimeout(150)
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.cm-content').getByText('[Zed 2021]', { exact: true })).toBeVisible()
+
     // Coming back to the window is enough.
     writeFileSync(join(dir, 'references.bib'), [...library, '@article{fresh, title={Fresh work}}'].join('\n'))
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))

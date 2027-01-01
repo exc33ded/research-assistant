@@ -279,7 +279,7 @@ describe('import and export', () => {
     await saveReview(dir, { results: {}, ignored: [], unreviewed: [], works: { glove: work } })
     const origins = async () => (await openProject(dir)).references.map(({ origin }) => origin?.name)
     expect(await origins()).toEqual(['arXiv', undefined])
-    await addEntry(dir, { ...work, title: 'New', source: 'OpenAlex' }, '@misc{x, title={New}}')
+    await addEntry(dir, { ...work, title: 'New' }, '@misc{x, title={New}}', { from: 'web', name: 'OpenAlex' })
     expect(await origins()).toEqual(['arXiv', undefined, 'OpenAlex'])
     // It is only shown, so damage must not keep the project from opening.
     await write('{"mine": 1, "old"', '.assistant', 'origins.json')
