@@ -30,6 +30,8 @@ Zotero turns away requests from web pages, so they come from the main process or
 
 Of several that are the same, the one in the folder of the project is taken. Otherwise the user is asked.
 
+The answer comes through `decideZotero` and is kept in `zotero.json`. A work that is left out has an empty item key there. An item in the trash cannot be chosen, since the app does not take things out of it.
+
 ## Adding
 
 `syncZotero` runs when a project is opened, when its references change, and when the user comes back to the window. It does nothing without a folder, or while Zotero is closed, so what is missing is added later.

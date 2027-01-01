@@ -51,7 +51,7 @@ From then on, the references you add to the project go into that folder too:
 
 - **A paper that is not in Zotero** is added, with its PDF if the project has it. If you sync files with Zotero, they use your storage there.
 - **A paper that you already have** is used again. It is now also in the folder of the project, and stays in its other folders.
-- **If the app is not sure,** for example with a preprint and its published version, it adds nothing and lists the paper under **Settings**, **Zotero**.
+- **If the app is not sure,** for example with a preprint and its published version, it adds nothing and asks you. The side bar says so. Choose **Use this one**, **No, add as new** or **Leave out of Zotero**. It asks only once.
 
 The app never deletes anything in Zotero or changes the details of a paper. Your project keeps its own PDFs, so you can write while Zotero is closed. What is missing is added the next time both are open. Group libraries are not searched.
 
