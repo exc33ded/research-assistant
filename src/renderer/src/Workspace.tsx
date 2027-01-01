@@ -1,5 +1,5 @@
 import { type DragEvent, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import type { AddedPdfs, AiStatus, ExportFormat, Paper, PdfFile, Project, Reference, Source } from '../../shared/types'
+import type { AddedPdfs, AiStatus, BibCandidate, ExportFormat, Paper, PdfFile, Project, Reference, Source, ZoteroOther } from '../../shared/types'
 import { ReviewPanel } from './ReviewPanel'
 import { ENGLISH, type English } from './editor/grammar'
 import type { Reviewer, ReviewerState } from './editor/reviewer'
@@ -24,6 +24,7 @@ import { Tour } from './Tour'
 /** Also shown while the user still chooses files, so it does not open the side bar. */
 const COPYING = 'Copying your PDFs into the project'
 const SAVE_DELAY = 800
+const ZOTERO_DELAY = 2000
 
 const NO_REVIEW: ReviewerState = {
   items: [], unchecked: 0, checking: false, everything: false, error: '', analyzing: false, analysisError: ''
@@ -80,6 +81,8 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
   const [finding, setFinding] = useState(false)
   const [deleted, setDeleted] = useState<Deleted>(() => JSON.parse(localStorage.getItem(`deleted ${initial.dir}`) ?? '{}'))
   const [conflict, setConflict] = useState(false)
+  /** How many references may be in Zotero already. */
+  const [doubts, setDoubts] = useState(0)
   const [viewer, setViewer] = useState<{ paper: Paper; source?: Source; bytes: Uint8Array } | null>(null)
 
   const { dir } = project
@@ -197,6 +200,27 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
   )
   useEffect(() => void preparePapers(false), [preparePapers])
 
+  // Also when the user comes back to the window, perhaps from opening Zotero.
+  const works = JSON.stringify([papers.map((p) => p.status === 'confirmed' && [p.citeKey, p.title]), project.references.map(({ key }) => key)])
+  useEffect(() => {
+    const sync = () =>
+      void window.api.syncZotero(dir).then(
+        (report) => {
+          if (!report) return
+          setDoubts(report.doubts.length)
+          if (report.problems.length) setNotice(`Not everything could be added to Zotero: ${report.problems.join('; ')}`)
+        },
+        (e) => setNotice(errorText(e))
+      )
+    // Papers often come one after another.
+    const wait = setTimeout(sync, ZOTERO_DELAY)
+    window.addEventListener('focus', sync)
+    return () => {
+      clearTimeout(wait)
+      window.removeEventListener('focus', sync)
+    }
+  }, [dir, works])
+
   async function attempt(action: () => Promise<void>) {
     setNotice('')
     try {
@@ -242,7 +266,7 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
     })
 
   /** Reads a PDF, looks it up and saves it. A PDF that cannot be read is still listed, so it can be fixed or removed. */
-  async function addPdf(pdf: PdfFile): Promise<{ paper: Paper; problem?: string }> {
+  async function addPdf(pdf: PdfFile, known?: Omit<BibCandidate, 'source'>): Promise<{ paper: Paper; problem?: string }> {
     let problem: string | undefined
     // Only now, or a hundred PDFs would be in memory at once.
     const bytes = await window.api.readPdf(dir, pdf.file)
@@ -251,8 +275,8 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
       problem = locked ? `${pdf.file} is password-protected` : `${pdf.file} is damaged or not a real PDF`
       return { passages: [], firstPagesText: '', metadataTitle: '', pageCount: 0, searchable: false }
     })
-    const found = problem
-      ? null
+    const found = known || problem
+      ? known
       : await window.api.identify(extracted.firstPagesText, extracted.metadataTitle).catch((e) => {
           problem = `${pdf.file} was added but not looked up (${errorText(e)})`
           return null
@@ -302,6 +326,33 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
       setAdding('')
       if (files.length) void preparePapers(true)
       if (problems.length) setNotice(`Some PDFs need attention: ${problems.join('; ')}. Use “Add details” on a listed paper to try again.`)
+    }).finally(() => setAdding(''))
+
+  const bringFromZotero = (others: ZoteroOther[]) =>
+    attempt(async () => {
+      const problems: string[] = []
+      for (const [i, { key, title }] of others.entries()) {
+        setAdding(`Bringing ${i + 1} of ${others.length} from Zotero: ${title}`)
+        try {
+          const { reference, pdf, isPdfMissing } = await window.api.bringFromZotero(dir, key)
+          if (isPdfMissing) problems.push(`${title} came without its PDF, which is not on this computer. Open it once in Zotero, then add the PDF here`)
+          if (!reference) continue
+          if (!pdf) {
+            addedWork(reference)
+            continue
+          }
+          const { paper, problem } = await addPdf(pdf, { ...reference, confident: true })
+          if (problem) problems.push(problem)
+          setPapers((all) => [...all.filter((p) => p.id !== paper.id), paper])
+          // The paper has taken over its entry.
+          setProject((p) => ({ ...p, references: p.references.filter(({ key }) => key !== paper.citeKey) }))
+          void preparePapers(false)
+        } catch (e) {
+          problems.push(`${title}: ${errorText(e)}`)
+        }
+      }
+      void preparePapers(true)
+      if (problems.length) setNotice(`Some papers need attention: ${problems.join('; ')}.`)
     }).finally(() => setAdding(''))
 
   /** PDFs are papers, wherever they are dropped. The browser would open them instead of the app. */
@@ -590,6 +641,11 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
             </PaperBox>
           </div>
           {referenceList}
+          {doubts > 0 && (
+            <button className="doubt" onClick={() => setSettings('zotero')}>
+              Zotero: {doubts} {doubts === 1 ? 'paper needs' : 'papers need'} your decision
+            </button>
+          )}
           <div className="app-actions" data-tour="settings">
             <button onClick={importDraft}>Import draft</button>
             <button onClick={() => setSettings('writing')}>Settings</button>
@@ -735,6 +791,9 @@ export function Workspace({ initial, onClose, ...look }: PreferenceProps & { ini
       {settings && (
         <Settings
           part={settings}
+          project={project}
+          onBring={(others) => void bringFromZotero(others)}
+          onZotero={(report) => setDoubts(report?.doubts.length ?? 0)}
           {...look}
           onAi={(status) => {
             setAi(status)

@@ -26,7 +26,9 @@ export default defineConfig({
       RA_MODEL_DIR: process.env.RA_MODEL_DIR ?? join(homedir(), '.research-assistant', 'models'),
       // Never the real key or service. tests/app.spec.ts answers on this port.
       OPENROUTER_API_KEY: 'test-key',
-      AI_BASE_URL: 'http://127.0.0.1:5182/v1'
+      AI_BASE_URL: 'http://127.0.0.1:5182/v1',
+      // Never the real Zotero of this computer. tests/zotero.spec.ts answers on this port.
+      RA_ZOTERO_URL: 'http://127.0.0.1:5183'
     }
   }
 })

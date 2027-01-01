@@ -2,8 +2,8 @@ import { autocompletion, type Completion, type CompletionContext, type Completio
 import { ChangeSet, type Extension } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { foldText, titleWords } from '../../../shared/title'
-import type { Paper } from '../../../shared/types'
-import { libraryPapers, shortName } from './citations'
+import type { Paper, Reference } from '../../../shared/types'
+import { libraryPapers, libraryReferences, shortName } from './citations'
 import { CITE_HEAD, insertCitation, isProse } from './latex'
 
 const MENTION = /(?<![\p{L}\p{M}\p{N}_\\@])@((?:[\p{L}\p{N}][^@\n{}\\]*)?)$/u
@@ -11,27 +11,41 @@ const INSIDE_CITE = new RegExp(String.raw`${CITE_HEAD}(?<keys>[^{}\\]*)$`)
 
 type Apply = (view: EditorView, completion: Completion, from: number, to: number) => void
 
-function matching(papers: readonly Paper[], query: string): Paper[] {
-  const words = titleWords(query)
-  if (!words.length) return [...papers]
-  const startsWithQuery = (text: string) => foldText(text).startsWith(words[0])
-  return papers
-    .filter((paper) => {
-      const { title, authors, year, citeKey, file } = paper
-      const known = titleWords([title, ...authors, year, citeKey, file].join(' '))
-      return words.every((word) => known.some((k) => k.startsWith(word)))
-    })
-    .sort((a, b) => Number(startsWithQuery(shortName(b))) - Number(startsWithQuery(shortName(a))))
+/** A paper, or a reference without a PDF. */
+interface Work {
+  key: string
+  /** As in its label. */
+  name: string
+  title: string
+  detail: string
+  /** What it can be found by. */
+  known: string
 }
 
-function option(paper: Paper, apply: Apply): Completion {
-  const label = paper.title || paper.file
-  if (!paper.citeKey) {
-    return { label, detail: 'Cannot be cited until its details are added', type: 'unavailable', apply: () => {} }
-  }
-  const unconfirmed = paper.status === 'confirmed' ? '' : ' · not confirmed'
-  return { label, detail: `${shortName(paper)} · ${paper.citeKey}${unconfirmed}`, apply }
+const ofPaper = (paper: Paper): Work => {
+  const { title, authors, year, citeKey, file, status } = paper
+  const name = shortName(paper)
+  const detail = citeKey ? `${name} · ${citeKey}${status === 'confirmed' ? '' : ' · not confirmed'}` : 'Cannot be cited until its details are added'
+  return { key: citeKey, name, title: title || file, detail, known: [title, ...authors, year, citeKey, file].join(' ') }
 }
+
+const ofReference = ({ key, name, title, authors, year }: Reference): Work =>
+  ({ key, name, title, detail: `${name} · ${key} · no PDF`, known: [title, ...authors, year, key].join(' ') })
+
+function matching(works: Work[], query: string): Work[] {
+  const words = titleWords(query)
+  if (!words.length) return works
+  const startsWithQuery = (text: string) => foldText(text).startsWith(words[0])
+  return works
+    .filter(({ known }) => {
+      const all = titleWords(known)
+      return words.every((word) => all.some((k) => k.startsWith(word)))
+    })
+    .sort((a, b) => Number(startsWithQuery(b.name)) - Number(startsWithQuery(a.name)))
+}
+
+const option = ({ key, title, detail }: Work, apply: Apply): Completion =>
+  key ? { label: title, detail, apply } : { label: title, detail, type: 'unavailable', apply: () => {} }
 
 const citeInstead =
   (key: string): Apply =>
@@ -64,7 +78,8 @@ const completeKey =
   }
 
 export function completeCitation({ state, pos }: CompletionContext): CompletionResult | null {
-  const papers = state.facet(libraryPapers)
+  // Those with a PDF first, since the text can be checked against them.
+  const works = [...state.facet(libraryPapers).map(ofPaper), ...state.facet(libraryReferences).map(ofReference)]
 
   const inside = INSIDE_CITE.exec(state.sliceDoc(Math.max(0, pos - 1000), pos))
   if (inside) {
@@ -72,16 +87,16 @@ export function completeCitation({ state, pos }: CompletionContext): CompletionR
     const query = keysBefore.pop()!
     const keysAfter = /^[^\s,{}\\]*([^{}\\]*)\}/.exec(state.sliceDoc(pos, pos + 1000))?.[1].split(/[\s,]+/) ?? []
     const used = new Set([...keysBefore, ...keysAfter])
-    const options = matching(papers, query)
-      .filter((paper) => !paper.citeKey || !used.has(paper.citeKey))
-      .map((paper) => option(paper, completeKey(paper.citeKey)))
+    const options = matching(works, query)
+      .filter(({ key }) => !key || !used.has(key))
+      .map((work) => option(work, completeKey(work.key)))
     return options.length ? { from: pos - query.length, options, filter: false } : null
   }
 
   const line = state.doc.lineAt(pos)
   const mention = MENTION.exec(line.text.slice(0, pos - line.from))
   if (!mention || !isProse(state.doc.toString(), pos)) return null
-  const options = matching(papers, mention[1]).map((paper) => option(paper, citeInstead(paper.citeKey)))
+  const options = matching(works, mention[1]).map((work) => option(work, citeInstead(work.key)))
   return options.length ? { from: pos - mention[0].length, options, filter: false } : null
 }
 

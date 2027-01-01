@@ -23,4 +23,4 @@ CodeMirror stores lines without their endings. A draft with Windows line endings
 
 ## The @ picker
 
-`completeCitation` offers papers after `@` and inside the braces of a citation command.
+`completeCitation` offers papers, and then references without a PDF, after `@` and inside the braces of a citation command.
