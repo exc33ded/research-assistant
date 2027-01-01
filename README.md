@@ -52,6 +52,8 @@ Press **Find online** to add a paper without its PDF. Type a title, an author or
 
 ![Finding a paper online: type a few words, and add the ones you want](docs/screenshots/find.png)
 
+Do you use Zotero? Under **Settings**, **Zotero**, give the project a folder there. Papers you add go into it too, and a paper that you already have in Zotero is used again, not copied. This needs Zotero 10.0.5 or newer on the same computer.
+
 Every paper has a **Delete** button. It removes the paper from the project, and your own PDF stays where it is.
 
 ### Get checks and advice from an AI you choose
@@ -194,6 +196,7 @@ The **Review** list shows which AI is in use. Click it to change to another one 
 - **Nothing goes to an AI before you press Save in the AI settings.** The settings say who gets your text.
 - A check sends the sentences you wrote, their paragraph, the titles of your papers and matching extracts from your PDFs. **Analyze** sends the headings and sentences of your draft. Your PDF files and the comments in your draft are never sent.
 - To look up a paper, the app sends its title or number to arXiv, Crossref and the databases you choose under **Settings**, **Papers**. **Find online** sends them the words you type.
+- If you connect Zotero, the app adds your references and their PDFs to the Zotero on your computer. If you sync Zotero, it sends them to your Zotero account.
 - The Windows app asks GitHub for a newer version each time it starts.
 - To show models with their price and levels, the app downloads a public list from [models.dev](https://models.dev).
 

@@ -21,3 +21,7 @@ Asked for on 2026-12-27, not built. Today, images chosen with a draft are not im
 ## Citing references without a PDF from the @ list
 
 `@` and **Cite** offer only papers with a PDF. References without one are listed in the side bar, but cannot be picked there or with `@`.
+
+## Zotero group libraries
+
+Only the user's own library is searched, and folders are made only there.

@@ -18,6 +18,7 @@ covers: [src/main/project.ts, src/main/references.ts, src/shared/bibtex.ts, src/
 | `.assistant/passages.json` | The text of the PDFs |
 | `.assistant/vectors/` | The index for search by meaning |
 | `.assistant/review.json` | Results of AI checks, the last advice, and what the user ignored |
+| `.assistant/zotero.json` | The project's folder in [Zotero](zotero.md), and the item of each reference |
 | `.assistant/backups/` | Earlier drafts |
 
 ## Rules
