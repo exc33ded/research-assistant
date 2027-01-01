@@ -10,6 +10,7 @@ import * as lookup from '../main/lookup.ts'
 import * as project from '../main/project.ts'
 import { indexPaper, papersToIndex } from '../main/search.ts'
 import { apiModels } from '../main/services.ts'
+import * as zotero from '../main/zotero.ts'
 import { isProgram } from '../shared/services.ts'
 
 try {
@@ -117,6 +118,12 @@ const methods: Record<string, (...args: unknown[]) => Promise<unknown>> = {
     return ai.checkSentences(projectDir(dir), text(paragraph), sentences, automatic !== false)
   },
   analyzeDraft: (draft, count) => ai.analyzeDraft(text(draft), Number(count)),
+  zoteroStatus: async (dir) => zotero.zoteroStatus(dir ? projectDir(dir) : undefined),
+  connectZotero: () => zotero.connectZotero(),
+  linkZotero: async (dir, collection) => zotero.linkZotero(projectDir(dir), collection ? text(collection) : undefined),
+  unlinkZotero: async (dir) => zotero.unlinkZotero(projectDir(dir)),
+  decideZotero: async (dir, citeKey, choice) => zotero.decideZotero(projectDir(dir), text(citeKey), text(choice)),
+  syncZotero: async (dir) => zotero.syncZotero(projectDir(dir)),
   importDraft: (dir, tex, bibs) =>
     project.importDraft(projectDir(dir), {
       tex: text(tex),

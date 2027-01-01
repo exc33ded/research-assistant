@@ -304,6 +304,42 @@ export interface UpdateStatus {
   percent?: number
 }
 
+/** `off`: it runs, but lets no other programs in. `old`: other programs can only read in that version. */
+export type ZoteroState = 'ready' | 'closed' | 'off' | 'old'
+
+/** A folder in Zotero, which calls it a collection. */
+export interface ZoteroCollection {
+  key: string
+  name: string
+}
+
+export interface ZoteroStatus {
+  state: ZoteroState
+  /** Whether the user has allowed the app to add things. */
+  connected: boolean
+  /** The folder of the project. */
+  folder: ZoteroCollection | null
+  /** The project had a folder, but it was deleted or belongs to the Zotero of another computer. */
+  isLost: boolean
+  /** A folder that has the name of the project, when the project has none yet. */
+  sameName: ZoteroCollection | null
+}
+
+/** A reference that may be in Zotero already, so it was not added. */
+export interface ZoteroDoubt {
+  citeKey: string
+  title: string
+  /** What it may be. */
+  items: { key: string; title: string; author: string; year: string; kind: string; isTrashed: boolean }[]
+}
+
+export interface ZoteroReport {
+  /** How many references of the project are in Zotero now. */
+  count: number
+  doubts: ZoteroDoubt[]
+  problems: string[]
+}
+
 /** What the window can ask the main process to do. Exposed as window.api. */
 export interface Api {
   recentProjects(): Promise<RecentProject[]>
@@ -336,6 +372,18 @@ export interface Api {
   lookupStatus(): Promise<LookupStatus>
   /** Keeps keys that the databases accept. An empty one removes the key, and a missing one leaves it. */
   saveLookup(settings: LookupSettings, keys: LookupKeys): Promise<LookupStatus>
+  /** About the project in `dir`, or only about Zotero. */
+  zoteroStatus(dir?: string): Promise<ZoteroStatus>
+  /** Zotero asks the user. Fails when they say no. */
+  connectZotero(): Promise<void>
+  /** Gives the project a folder in Zotero: the one with this key, or a new one. */
+  linkZotero(dir: string, collection?: string): Promise<void>
+  /** Leaves everything in Zotero as it is. */
+  unlinkZotero(dir: string): Promise<void>
+  /** Settles a doubt: `choice` is the key of the item that it is, `new` to add it, or `skip` to leave it out. */
+  decideZotero(dir: string, citeKey: string, choice: string): Promise<void>
+  /** Adds the references that are not in Zotero yet. Null when the project has no folder there or Zotero is closed. */
+  syncZotero(dir: string): Promise<ZoteroReport | null>
   /** Adds or updates a paper, rewrites references.bib, and returns the paper with its final cite key. */
   savePaper(dir: string, paper: Paper, passages?: Passage[]): Promise<Paper>
   /** Removes the paper from the library and moves its PDF to the recycle bin. */

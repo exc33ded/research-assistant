@@ -27,6 +27,10 @@ flowchart LR
   checks -->|sentences and passages| ai[OpenRouter or another AI service]
   checks -->|nothing of the user| catalog[models.dev]
   checks -->|the same, instead| programs[Claude Code, Codex or OpenCode]
+  server --> zotero[Zotero connection]
+  desktop --> zotero
+  zotero --> storage
+  zotero -->|references and PDFs| library[Zotero on this computer]
 ```
 
 ## Parts
@@ -37,6 +41,7 @@ flowchart LR
 - **Project storage:** the only part that touches project files. See [storage](technical/backend/storage.md).
 - **Word export:** turns the draft and its references into a `.docx` file. See [Word export](technical/backend/word.md).
 - **Paper lookup:** finds the published record and BibTeX for a PDF, and papers that the draft names but the project does not have. See [paper lookup](technical/backend/paper-lookup.md).
+- **Zotero connection:** adds the references of a project to a folder in the user's Zotero, without copies. See [Zotero](technical/backend/zotero.md).
 - **Search:** finds passages in the user's PDFs by words and by meaning. It runs on the user's computer. See [search](technical/backend/search.md).
 - **AI checks:** the only part that talks to the AI service. It holds the keys and the limits, and checks every quote. See [AI checks](technical/backend/ai.md), [AI services with a key](technical/backend/ai-services.md), [AI programs on this computer](technical/backend/ai-programs.md) and, for what the user sees, [review](technical/frontend/review.md).
 

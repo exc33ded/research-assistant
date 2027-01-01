@@ -190,3 +190,9 @@ updated: plot.md
 
 == 2026-12-28 935e1ca  the demo opens out of the letters of the page
 updated: plot.md
+
+== 2027-01-01 4919722  references of a project also go to a folder in Zotero
+updated: technical/backend/zotero.md (new), technical/backend/storage.md, architecture.md, non-technical/using-the-app.md, FUTURE_WORK.md, README.md
+
+== 2027-01-01 c55aec6  deciding about papers that may be in Zotero already
+updated: technical/backend/zotero.md, non-technical/using-the-app.md

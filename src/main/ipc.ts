@@ -10,6 +10,7 @@ import * as lookup from './lookup.ts'
 import * as project from './project.ts'
 import { indexPaper, papersToIndex } from './search.ts'
 import { apiModels } from './services.ts'
+import * as zotero from './zotero.ts'
 
 type Handlers = { [Method in keyof Api]: (...args: unknown[]) => ReturnType<Api[Method]> }
 
@@ -174,6 +175,13 @@ export function registerIpc(win: BrowserWindow): void {
     },
 
     analyzeDraft: async (draft, count) => ai.analyzeDraft(text(draft), Number(count)),
+
+    zoteroStatus: async (dir) => zotero.zoteroStatus(dir ? projectDir(dir) : undefined),
+    connectZotero: () => zotero.connectZotero(),
+    linkZotero: async (dir, collection) => zotero.linkZotero(projectDir(dir), collection ? text(collection) : undefined),
+    unlinkZotero: async (dir) => zotero.unlinkZotero(projectDir(dir)),
+    decideZotero: async (dir, citeKey, choice) => zotero.decideZotero(projectDir(dir), text(citeKey), text(choice)),
+    syncZotero: async (dir) => zotero.syncZotero(projectDir(dir)),
 
     async importDraft(dir) {
       const target = projectDir(dir)

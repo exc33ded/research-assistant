@@ -1170,6 +1170,37 @@ dialog form {
   accent-color: var(--accent);
 }
 
+.settings .error {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.doubt {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.doubts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doubts li {
+  display: grid;
+  gap: 6px;
+}
+
+.doubts .row {
+  align-items: center;
+}
+
+.doubts .row .muted {
+  flex: 1;
+}
+
 .settings .row button {
   white-space: nowrap;
 }

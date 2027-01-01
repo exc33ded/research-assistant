@@ -39,6 +39,24 @@ Press **Add PDFs** and choose one or more files, or drop them on the window. The
 
 A preprint is often listed under its arXiv version. If you want the conference or journal version, open **Details** and paste that BibTeX.
 
+## Keeping your papers in Zotero
+
+If you use [Zotero](https://www.zotero.org), each project can have a folder there with its papers. You need Zotero 10.0.5 or newer, on the same computer.
+
+1. Open Zotero. Under **Edit**, **Settings**, **Advanced**, tick **Allow other applications on this computer to communicate with Zotero**.
+2. In the app, open your project and press **Settings**, **Zotero**, **Connect**. Zotero asks whether Research Assistant may make changes. Choose **Always Allow**.
+3. Press **Make a new folder**. If Zotero has a folder with the name of your project, you can use that one.
+
+From then on, the references you add to the project go into that folder too:
+
+- **A paper that is not in Zotero** is added, with its PDF if the project has it. If you sync files with Zotero, they use your storage there.
+- **A paper that you already have** is used again. It is now also in the folder of the project, and stays in its other folders.
+- **If the app is not sure,** for example with a preprint and its published version, it adds nothing and asks you. The side bar says so. Choose **Use this one**, **No, add as new** or **Leave out of Zotero**. It asks only once.
+
+The app never deletes anything in Zotero or changes the details of a paper. Your project keeps its own PDFs, so you can write while Zotero is closed. What is missing is added the next time both are open. Group libraries are not searched.
+
+**Stop using this folder** ends the connection for the project, and leaves everything in Zotero as it is.
+
 ## Writing
 
 You do not need to know LaTeX. The **Text** view looks like a normal document: click the title, the authors or the text and type. The app writes the LaTeX for you.
