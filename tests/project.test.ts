@@ -10,6 +10,7 @@ import {
   createProject,
   exportDraft,
   importDraft,
+  isExportFormat,
   loadPassages,
   openProject,
   readImage,
@@ -365,6 +366,7 @@ describe('import and export', () => {
     expect(files.map((file) => path.basename(file.path))).toEqual(['Word paper.docx', 'Word paper 2.docx'])
     expect(files[0].notes).toHaveLength(1)
     expect(files[0].notes[0]).toContain('../outside.png was not included')
+    expect(['overleaf', 'ieee', 'mla', 'toString', 'pdf', null].filter(isExportFormat)).toEqual(['overleaf', 'ieee', 'mla'])
   })
 })
 

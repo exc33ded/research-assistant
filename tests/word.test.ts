@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { strFromU8, unzipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import { texToWord } from '../src/main/word/word'
+import { WORD_STYLES, type WordStyle } from '../src/shared/wordStyles'
 
 const tex = readFileSync('tests/samples/rich.tex', 'utf8').replace(/\r\n/g, '\n')
 const bib = readFileSync('tests/samples/rich.bib', 'utf8')
@@ -19,7 +20,9 @@ const visible = (xml: string) =>
     .replaceAll('\u00a0', ' ')
 const wrap = (body: string, preamble = '') => `\\documentclass{article}\n${preamble}\n\\begin{document}\n${body}\n\\end{document}`
 
-async function convert(source: string, style: 'ieee' | 'apa' = 'ieee', entries = bib) {
+const STYLES = Object.keys(WORD_STYLES) as WordStyle[]
+
+async function convert(source: string, style: WordStyle = 'ieee', entries = bib) {
   const { bytes, notes } = await texToWord(source, entries, style, readImage)
   const xml = part(bytes, 'word/document.xml')
   return { bytes, notes, xml, text: visible(xml) }
@@ -27,7 +30,13 @@ async function convert(source: string, style: 'ieee' | 'apa' = 'ieee', entries =
 
 describe('citations', () => {
   // With another path, Word falls back to its default style when it updates the citations.
-  it.each([['apa', '\\APASixthEditionOfficeOnline.xsl'], ['ieee', '\\IEEE2006OfficeOnline.xsl']] as const)(
+  it.each([
+    ['ieee', '\\IEEE2006OfficeOnline.xsl'],
+    ['apa', '\\APASixthEditionOfficeOnline.xsl'],
+    ['chicago', '\\CHICAGO.XSL'],
+    ['harvardAnglia', '\\HarvardAnglia2008OfficeOnline.xsl'],
+    ['mla', '\\MLASeventhEditionOfficeOnline.xsl']
+  ] as const)(
     'are live Word citations in the %s style',
     async (style, file) => {
       const { bytes, xml } = await convert(tex, style)
@@ -55,12 +64,43 @@ describe('citations', () => {
     expect(await line('apa')).toBe(`X ${apa} Y.`)
   })
 
+  it.each([
+    ['\\cite{knuth1984literate}', '(Knuth 1984)', '(Knuth, 1984)', '(Knuth)'],
+    ['\\citet{knuth1984literate}', 'Knuth (1984)', 'Knuth (1984)', 'Knuth'],
+    ['\\citet[p.~5]{knuth1984literate}', 'Knuth (1984, 5)', 'Knuth (1984, p. 5)', 'Knuth (5)'],
+    ['\\citet[see][Sec.~2]{knuth1984literate}', 'Knuth (see 1984, Sec. 2)', 'Knuth (see 1984, Sec. 2)', 'see Knuth, Sec. 2'],
+    ['\\citealp{knuth1984literate}', 'Knuth 1984', 'Knuth, 1984', 'Knuth'],
+    ['\\citealt[p.~5]{knuth1984literate}', 'Knuth 1984, p. 5', 'Knuth, 1984, p. 5', 'Knuth, p. 5'],
+    ['\\citeyearpar{knuth1984literate}', '(1984)', '(1984)', '(1984)']
+  ])('shows %s correctly in Chicago, Harvard and MLA', async (source, chicago, harvardAnglia, mla) => {
+    for (const [style, expected] of Object.entries({ chicago, harvardAnglia, mla }) as [WordStyle, string][]) {
+      const { text } = await convert(wrap(`X ${source} Y.`), style)
+      expect(text.split('\n')[0], style).toBe(`X ${expected} Y.`)
+      // It is in the list even when its label is plain text.
+      expect(text, style).toMatch(/References\n[^]*Literate Programming/)
+    }
+  })
+
+  it('tells two works of one author apart in MLA', async () => {
+    const two = '@book{a, author={Baker, Anna}, title={The Art}, year=2010}\n@book{b, author={Baker, Anna}, title={The Oven}, year=2012}'
+    const { text } = await convert(wrap('\\citet{a} and \\citet{b}.'), 'mla', two)
+    expect(text.split('\n')[0]).toMatch(/^Baker \(.*The Art.*\) and Baker \(.*The Oven.*\)\.$/)
+  })
+
+  it('names the style, and explains what Harvard prints for a missing place', async () => {
+    const entry = '@inproceedings{a, author={Baker, Anna}, title={T}, booktitle={Conf}, year=2010, doi={10.1/x}}'
+    const { notes } = await convert(wrap('\\cite{a}'), 'harvardAnglia', entry)
+    expect(notes).toContainEqual(expect.stringMatching(/^Word's Harvard style does not print .*DOI \(a\)/))
+    expect(notes).toContainEqual(expect.stringContaining('s.l.:s.n.'))
+    expect((await convert(wrap('\\cite{a}'), 'chicago', entry)).notes.join()).not.toMatch(/does not print|s\.l\./)
+  })
+
   it('notes a work without a year and never leaves empty brackets', async () => {
     const undated = '@misc{nd, title={Some Page}, author={Smith, Jane}, howpublished={\\url{https://example.org}}}'
-    for (const style of ['ieee', 'apa'] as const) {
+    for (const style of STYLES) {
       const { text, notes } = await convert(wrap('A \\citet[p.~3]{nd} B \\citeyearpar{nd}.'), style, undated)
       expect(text).not.toContain('()')
-      expect(text).toContain('p. 3')
+      expect(text, style).toMatch(/\b3\)|p\. 3/)
       expect(notes).toContainEqual(expect.stringMatching(/^"nd" has no year/))
     }
   })
@@ -91,7 +131,7 @@ describe('citations', () => {
 })
 
 describe('nothing is lost', () => {
-  it.each(['ieee', 'apa'] as const)('keeps every word of the draft in the %s document or in a note', async (style) => {
+  it.each(STYLES)('keeps every word of the draft in the %s document or in a note', async (style) => {
     const { bytes, notes, text } = await convert(tex, style)
     const all = (text + visible(part(bytes, 'word/footnotes.xml')) + notes.join(' ')).normalize('NFC')
     const body = tex
