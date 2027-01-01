@@ -37,7 +37,7 @@ A paper's id comes from its content, so the same PDF is never added twice. A pap
 
 `referenceOf` turns an entry without a PDF into what the window shows: author, year, title and an address. The address comes from the DOI, the arXiv number or the `url` field, in that order. Only `https` addresses are kept, since the file may come from someone else. The Word export reads names with the same code.
 
-`.assistant/origins.json` says where each of these references came from: a database online or an imported `.bib` file. It is kept apart from `references.bib`, which is exported. For works added before this was recorded, the review still knows the database. Entries that the user typed have no origin.
+`.assistant/origins.json` says where each of these references came from: a database online, an imported `.bib` file, or Zotero. It is kept apart from `references.bib`, which is exported. For works added before this was recorded, the review still knows the database. Entries that the user typed have no origin.
 
 If `references.bib` already has an entry with the same title, the paper takes over that entry and its key, so existing citations keep working and the work is not listed twice. Removing the paper then removes that entry. `removeReference` removes an entry without a PDF. As there is no recycle bin for it, the old `references.bib` goes to the backups first.
 

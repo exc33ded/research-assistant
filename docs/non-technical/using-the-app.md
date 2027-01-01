@@ -55,6 +55,8 @@ From then on, the references you add to the project go into that folder too:
 
 The app never deletes anything in Zotero or changes the details of a paper. Your project keeps its own PDFs, so you can write while Zotero is closed. What is missing is added the next time both are open. Group libraries are not searched.
 
+**To use papers that are in the folder in Zotero,** press **Settings**, **Zotero**. Papers that are not in your project are listed there. Untick those you do not want, then press **Bring papers into the project**. Their PDFs come too, if they are on this computer. Your notes and tags stay in Zotero.
+
 **Stop using this folder** ends the connection for the project, and leaves everything in Zotero as it is.
 
 ## Writing
@@ -111,13 +113,13 @@ Press **Focus** to see only your text, without marks and panels. The paragraph y
 
 ## Citing
 
-Type `@` and part of a title or author, or press **Cite**, then choose the paper. The citation appears as a label, such as [Devlin 2018].
+Type `@` and part of a title or author, or press **Cite**, then choose the paper. Papers without a PDF are in the list too, marked **no PDF**. The citation appears as a label, such as [Devlin 2018].
 
 - Hover over a label to see the paper.
 - Click it to open the PDF beside your draft. If you have not added the PDF, its page opens online instead.
 - In the LaTeX view, move the cursor into it to see and edit the LaTeX.
 
-The **References** part at the end of your draft lists what you have cited, and says whether each is your PDF, came from a file you imported, or was found online. The side bar lists all references without a PDF in the same groups, and says how often you cite each paper.
+The **References** part at the end of your draft lists what you have cited, and says whether each is your PDF, came from Zotero or a file you imported, or was found online. The side bar lists all references without a PDF in the same groups, and says how often you cite each paper.
 
 A red "missing" label means the key is in neither your papers nor `references.bib`.
 

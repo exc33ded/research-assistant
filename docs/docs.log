@@ -196,3 +196,6 @@ updated: technical/backend/zotero.md (new), technical/backend/storage.md, archit
 
 == 2027-01-01 c55aec6  deciding about papers that may be in Zotero already
 updated: technical/backend/zotero.md, non-technical/using-the-app.md
+
+== 2027-01-01 9f6ef8d  papers come from the folder in Zotero, and @ offers references without a PDF
+updated: technical/backend/zotero.md, technical/backend/storage.md, technical/frontend/editor.md, non-technical/using-the-app.md, FUTURE_WORK.md, README.md

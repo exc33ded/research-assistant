@@ -52,7 +52,7 @@ Press **Find online** to add a paper without its PDF. Type a title, an author or
 
 ![Finding a paper online: type a few words, and add the ones you want](docs/screenshots/find.png)
 
-Do you use Zotero? Under **Settings**, **Zotero**, give the project a folder there. Papers you add go into it too, and a paper that you already have in Zotero is used again, not copied. This needs Zotero 10.0.5 or newer on the same computer.
+Do you use Zotero? Under **Settings**, **Zotero**, give the project a folder there. Papers you add go into it too, and a paper that you already have in Zotero is used again, not copied. You can also bring papers from that folder into the project. This needs Zotero 10.0.5 or newer on the same computer.
 
 Every paper has a **Delete** button. It removes the paper from the project, and your own PDF stays where it is.
 
